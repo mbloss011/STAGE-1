@@ -95,3 +95,13 @@ async def test_task_trace_lists_steps_and_cost(stack, boot, project):
         tr = (await c.get(f"/api/tasks/{t.id}/trace")).json()
     assert any(s["kind"] == "say" and s["tools"] and s["tools"][0]["name"] == "write_file" for s in tr["steps"])
     assert tr["usage"] and tr["usage"]["calls"] >= 2
+
+
+async def test_team_templates(stack, boot):
+    app = create_app(boot, stack)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1") as c:
+        tpls = (await c.get("/api/team/templates")).json()
+        assert {t["id"] for t in tpls} >= {"web-squad", "docs-squad", "data-squad"} and not tpls[0]["installed"]
+        assert (await c.post("/api/team/templates/web-squad")).json()["added"] == ["Frontend Dev", "Backend Dev", "UI Reviewer"]
+        assert (await c.post("/api/team/templates/web-squad")).json()["added"] == []
+        assert (await c.post("/api/team/templates/nope")).status_code == 404

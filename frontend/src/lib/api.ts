@@ -132,7 +132,13 @@ export type TraceStep = { ts: number; session: string; agent: string; kind: "say
 export type Trace = { task: string; sessions: string[]; steps: TraceStep[]; usage: { prompt: number; completion: number; calls: number } | null };
 export type AuditEntry = { id: number; ts: number; data: { who: string; role: string; method: string; path: string; status: number; ip: string } };
 
+export type TeamTemplate = { id: string; title: string; description: string; agents: string[]; installed: boolean };
+
 export const api = {
+  teamTemplates: () => req<TeamTemplate[]>("GET", "/api/team/templates"),
+  applyTemplate: (id: string) => req<{ added: string[] }>("POST", `/api/team/templates/${id}`),
+  exportTeam: () => req<Record<string, unknown>>("GET", "/api/team/export"),
+  importTeam: (bundle: unknown) => req<{ added: string[]; updated: string[] }>("POST", "/api/team/import", bundle),
   trace: (tid: string) => req<Trace>("GET", `/api/tasks/${tid}/trace`),
   audit: () => req<AuditEntry[]>("GET", "/api/audit"),
   approvals: () => req<Approval[]>("GET", "/api/approvals"),

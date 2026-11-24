@@ -11,6 +11,7 @@ from ..models import (
     AgentProfile,
 )
 from ..team import default_team
+from ..templates import TEMPLATES
 
 
 def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
@@ -27,6 +28,26 @@ def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
         agents = await stack.agents(T(request))
         return {"stage1_team": 1, "agents": [a.model_dump() for a in agents],
                 "flow": (await stack.settings(T(request))).flow.model_dump()}
+
+    @app.get("/api/team/templates")
+    async def team_templates(request: Request):
+        have = {a.id for a in await stack.agents(T(request))}
+        return [{"id": k, "title": v["title"], "description": v["description"], "agents": [a.name for a in v["agents"]],
+                 "installed": all(a.id in have for a in v["agents"])} for k, v in TEMPLATES.items()]
+
+    @app.post("/api/team/templates/{tid}")
+    async def apply_template(request: Request, tid: str):
+        tpl = TEMPLATES.get(tid)
+        if not tpl:
+            raise HTTPException(404, "unknown template")
+        tenant = T(request)
+        added = []
+        for a in tpl["agents"]:
+            if not await stack.db.get(tenant, "agent", a.id, AgentProfile):
+                await stack.db.put(tenant, "agent", a.model_copy())
+                added.append(a.name)
+        await changed(tenant, None, "agents")
+        return {"added": added}
 
     @app.post("/api/team/import")
     async def import_team(request: Request, body: dict = Body(...)):

@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { Cpu, MessageSquare, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Cpu, Download, MessageSquare, Pencil, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ActivityFeed } from "../components/Activity";
 import { act, AGENT_ICONS, AgentAvatar, Field, Modal, Spinner, Toggle, useNow } from "../components/ui";
-import { api, type Agent, type AgentRole, type Status } from "../lib/api";
+import { api, type Agent, type AgentRole, type Status, type TeamTemplate } from "../lib/api";
 import { go } from "../lib/nav";
 import { useStore } from "../lib/store";
 
@@ -42,6 +42,7 @@ export function TeamView({ onOpenSession, onNewChat }: { onOpenSession: (sid: st
           <h1 className="text-[15px] font-semibold">Team</h1>
           <span className="text-[12.5px] text-faint">{store.agents.filter((a) => a.enabled).length} agents · {runs.length} live run{runs.length === 1 ? "" : "s"}</span>
           <div className="flex-1" />
+          <TeamTools onChanged={() => void store.refreshAgents()} />
           <button className="btn-primary" onClick={() => setEdit({ name: "", role: "specialist", model: "@big", tools: ["*", "!create_task"], color: COLORS[6], icon: "bot", enabled: true, max_steps: 40, temperature: 0.3, max_concurrent: 2, description: "", system_prompt: "" })}>
             <Plus size={14} /> New agent
           </button>
@@ -187,5 +188,34 @@ function AgentEditor({ agent, onClose }: { agent: Partial<Agent> | null; onClose
         </div>
       </div>
     </Modal>
+  );
+}
+
+function TeamTools({ onChanged }: { onChanged: () => void }) {
+  const store = useStore();
+  const [tpls, setTpls] = useState<TeamTemplate[]>([]);
+  useEffect(() => { if (store.canAdmin) api.teamTemplates().then(setTpls).catch(() => undefined); }, [store.canAdmin, store.agents.length]);
+  if (!store.canAdmin) return null;
+  const exportIt = async () => {
+    const blob = new Blob([JSON.stringify(await api.exportTeam(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "stage1-team.json"; a.click();
+  };
+  const importIt = (f: File | undefined) => {
+    if (!f) return;
+    void f.text().then((t) => act(() => api.importTeam(JSON.parse(t)), "Team imported")).then(onChanged);
+  };
+  const open = tpls.filter((t) => !t.installed);
+  return (
+    <div className="mr-2 flex items-center gap-2">
+      {open.length > 0 && (
+        <select className="input w-44 py-1 text-[12.5px]" value="" onChange={(e) => e.target.value && void act(() => api.applyTemplate(e.target.value), "Team added").then(onChanged)}>
+          <option value="">Add a squad…</option>
+          {open.map((t) => <option key={t.id} value={t.id} title={t.description}>{t.title}</option>)}
+        </select>
+      )}
+      <button className="btn-ghost" title="Export team" onClick={() => void exportIt()}><Download size={14} /></button>
+      <label className="btn-ghost cursor-pointer" title="Import team"><Upload size={14} /><input type="file" accept="application/json" className="hidden" onChange={(e) => importIt(e.target.files?.[0])} /></label>
+    </div>
   );
 }
