@@ -130,9 +130,11 @@ class AgentRun:
         await self.stack.emit(self.tenant, self.project.id, type_, payload, agent=self.agent.id, persist=persist)
 
     async def _usage(self, provider: str, model: str, pin: int, pout: int) -> None:
-        await self.stack.db.add_usage(self.tenant, self.project.id, self.agent.id, provider, model, pin, pout)
-        if self.stack.orchestrator:
-            self.stack.orchestrator.note_usage(self.session.id, pin + pout)
+        orch = self.stack.orchestrator
+        await self.stack.db.add_usage(self.tenant, self.project.id, self.agent.id, provider, model, pin, pout,
+                                      task=orch.task_sessions.get(self.session.id) if orch else None)
+        if orch:
+            orch.note_usage(self.session.id, pin + pout)
 
     async def _save(self, msg: dict) -> dict:
         msg = {**msg, "agent": self.agent.id, "ts": time.time()}

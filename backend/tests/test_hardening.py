@@ -65,3 +65,36 @@ async def test_daily_token_limit_pauses_scheduling(stack, project):
     await stack.db.put(T, "task", t, project=project.id)
     await orch.tick(T)
     assert not orch.running and orch.status(T)["budget_paused"]
+
+
+async def test_migration_upgrades_old_database(tmp_path: Path):
+    import sqlite3
+
+    from stage1 import migrations
+    from stage1.db import Database
+    f = tmp_path / "old.db"
+    c = sqlite3.connect(f)
+    c.execute("CREATE TABLE usage (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant VARCHAR(64) NOT NULL, project VARCHAR(64), "
+              "agent VARCHAR(64), provider VARCHAR(64) NOT NULL, model VARCHAR(200) NOT NULL, prompt_tokens INTEGER NOT NULL, "
+              "completion_tokens INTEGER NOT NULL, ts FLOAT NOT NULL)")
+    c.commit(); c.close()
+    db = Database(f"sqlite+aiosqlite:///{f}")
+    await db.init()
+    await db.add_usage("t", None, "a", "p", "m", 1, 2, task="t_1")
+    assert (await db.usage_summary("t", 0))["by_task"][0]["key"] == "t_1"
+    assert await db.kv_get("schema_version") == str(migrations.LATEST) or await db.kv_get("schema_version") == migrations.LATEST
+    await db.init()  # idempotent
+    await db.close()
+
+
+async def test_newer_schema_is_refused(tmp_path: Path):
+    import pytest
+
+    from stage1 import migrations
+    from stage1.db import Database
+    db = Database(f"sqlite+aiosqlite:///{tmp_path / 'n.db'}")
+    await db.init()
+    await db.kv_set("schema_version", migrations.LATEST + 5)
+    with pytest.raises(migrations.SchemaTooNew):
+        await db.init()
+    await db.close()

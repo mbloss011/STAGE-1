@@ -84,6 +84,7 @@ usage = Table(
     Column("model", String(200), nullable=False),
     Column("prompt_tokens", Integer, nullable=False, default=0),
     Column("completion_tokens", Integer, nullable=False, default=0),
+    Column("task", String(64), nullable=True),
     Column("ts", Float, nullable=False),
     Index("ix_usage_scope", "tenant", "ts"),
 )
@@ -93,6 +94,8 @@ kv = Table(
     Column("key", String(200), primary_key=True),
     Column("value", Text, nullable=False),
 )
+
+from . import migrations  # noqa: E402
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -116,6 +119,7 @@ class Database:
             if self.url.startswith("sqlite"):
                 await conn.exec_driver_sql("PRAGMA journal_mode=WAL")
             await conn.run_sync(metadata.create_all)
+            await conn.run_sync(migrations.migrate)
 
     async def close(self) -> None:
         await self.engine.dispose()
@@ -218,11 +222,11 @@ class Database:
 
     # ───────────────────────────────────────────── usage
     async def add_usage(self, tenant: str, project: str | None, agent: str | None, provider: str, model: str,
-                        prompt_tokens: int, completion_tokens: int) -> None:
+                        prompt_tokens: int, completion_tokens: int, task: str | None = None) -> None:
         async with self.engine.begin() as conn:
             await conn.execute(insert(usage).values(
                 tenant=tenant, project=project, agent=agent, provider=provider, model=model,
-                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, ts=time.time()))
+                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, task=task, ts=time.time()))
 
     async def usage_summary(self, tenant: str, since: float, project: str | None = None) -> dict:
         base = and_(usage.c.tenant == tenant, usage.c.ts >= since)
@@ -232,7 +236,7 @@ class Database:
                func.count().label("calls"))
         out: dict[str, Any] = {}
         async with self.engine.connect() as conn:
-            for key, col in (("by_agent", usage.c.agent), ("by_model", usage.c.model), ("by_provider", usage.c.provider)):
+            for key, col in (("by_agent", usage.c.agent), ("by_model", usage.c.model), ("by_provider", usage.c.provider), ("by_task", usage.c.task)):
                 rows = (await conn.execute(select(col.label("k"), *tot).where(base).group_by(col))).mappings().all()
                 out[key] = [{"key": r["k"] or "-", "prompt": int(r["prompt"] or 0), "completion": int(r["completion"] or 0),
                              "calls": int(r["calls"])} for r in rows]
