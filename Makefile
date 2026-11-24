@@ -18,7 +18,7 @@ lint:
 	$(PY) -m ruff check backend
 test:
 	cd backend && ../$(PY) -m pytest -q
-	cd frontend && npx tsc -b
+	cd frontend && npx tsc -b && npm test
 doctor:
 	$(VENV)/bin/stage1 doctor
 docker:
