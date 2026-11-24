@@ -13,6 +13,7 @@ import shlex
 from pathlib import Path
 
 from .config import SandboxSettings, resolve_sandbox_mode
+from .gitwork import common_dir_of
 
 MAX_OUTPUT = 30_000
 
@@ -59,6 +60,8 @@ def build_argv(cfg: SandboxSettings, cwd: Path, command: str, extra_ro: list[Pat
                 if d.stat().st_mode & 0o022:
                     d.chmod(d.stat().st_mode & ~0o022)
             argv += ["--bind", str(keep), str(home / sub)]
+        if gd := common_dir_of(cwd):  # task worktree: git needs the main repository's .git to commit
+            argv += ["--bind", str(gd), str(gd)]
         argv += ["--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--unshare-pid", "--die-with-parent",
                  "--setenv", "HOME", str(home)]
         if not cfg.network:
@@ -68,6 +71,8 @@ def build_argv(cfg: SandboxSettings, cwd: Path, command: str, extra_ro: list[Pat
     if mode == "docker":
         argv = ["docker", "run", "--rm", "-i", "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{cwd}:{cwd}",
                 "-w", str(cwd), "--memory", "2g", "--pids-limit", "512"]
+        if gd := common_dir_of(cwd):
+            argv += ["-v", f"{gd}:{gd}"]
         for p in extra_ro or []:
             argv += ["-v", f"{p}:{p}:ro"]
         if not cfg.network:

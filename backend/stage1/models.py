@@ -77,6 +77,8 @@ class Attempt(BaseModel):
     verify_output: str = ""
     verdict: Literal["pass", "fail", "error", "stopped", ""] = ""
     feedback: str = ""
+    diff: str = ""  # files this task changed (git isolation), shown to the reviewer and on the board
+    branch: str = ""
 
 
 class Task(BaseModel):

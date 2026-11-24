@@ -39,6 +39,10 @@ class BootConfig(BaseModel):
     def from_env(cls) -> BootConfig:
         home = Path(_env("STAGE1_HOME", str(Path.home() / ".stage1"))).expanduser()
         home.mkdir(parents=True, exist_ok=True)
+        old = home / "aistack.db"  # data from before the rename to STAGE-1
+        if old.exists() and not (home / "stage1.db").exists():
+            for f in home.glob("aistack.db*"):
+                f.rename(home / f.name.replace("aistack", "stage1", 1))
         return cls(
             home=home,
             database_url=_env("DATABASE_URL", f"sqlite+aiosqlite:///{home / 'stage1.db'}"),
@@ -95,6 +99,7 @@ class OrchestratorSettings(BaseModel):
     idea_interval_hours: float = 6.0
     tick_seconds: float = 2.0
     verify_timeout: int = 300
+    git_isolation: bool = True  # each task works on its own git branch + worktree (git projects only) and is merged on pass
 
 
 class LimitSettings(BaseModel):

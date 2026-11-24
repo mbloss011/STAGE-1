@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import sandbox
+from . import gitwork, sandbox
 from .agent import AgentRun
 from .flow import tasks_from_plan
 from .llm import parse_json
@@ -316,6 +316,15 @@ class Orchestrator:
         if not t or t.status != "pending":
             return
         cfg = (await self.stack.settings(tenant)).orchestrator
+        main_root = Path(project.path)
+        wt: Path | None = None
+        if cfg.git_isolation and await gitwork.usable(main_root):
+            try:
+                wt = await gitwork.ensure(main_root, self.stack.boot.home / "worktrees" / tenant, tid)
+                project = project.model_copy(update={"path": str(wt)})  # agents, tests and verify all work in the worktree
+            except RuntimeError as e:
+                log.warning("git isolation unavailable for %s: %s", tid, e)
+                wt = None
         if not t.assignee:
             t.assignee = agent.id
         session = await self._session(tenant, t, agent)
@@ -345,6 +354,10 @@ class Orchestrator:
         t = await self.stack.db.get(tenant, "task", tid, Task) or t
         attempt = t.attempts[-1]
         attempt.summary = summary[:4000]
+        if wt:
+            await gitwork.commit_all(wt, f"{t.title} (attempt {attempt.n})")
+            attempt.branch = gitwork.branch_name(tid)
+            attempt.diff = await gitwork.diff_stat(main_root, wt, tid)
 
         # 2. test: the Tester validates work that has no mechanical check
         tester = await self.stack.agent_by_role(tenant, "tester") if fs.test_stage else None
@@ -384,12 +397,21 @@ class Orchestrator:
         if lesson:
             await self.stack.memory.add(tenant, t.project, lesson, "lesson", by="reviewer")
 
+        if verdict == "pass" and wt:
+            ok, out = await gitwork.merge(main_root, tid, t.title)
+            if not ok:
+                t.question = (f"The task passed, but its branch {gitwork.branch_name(tid)} does not merge cleanly into the "
+                              f"main folder:\n{out}\nResolve it (the branch is kept), then mark the task done or re-run it.")
+                attempt.verdict = "fail"
+                await self._set(tenant, t, "blocked", agent="orchestrator", reason="merge conflict")
+                return
+            await gitwork.remove(main_root, wt, tid, delete_branch=True)
         if verdict == "pass":
             t.result = summary[:4000]
             await self._set(tenant, t, "done", agent="reviewer", feedback=feedback[:500])
             await self.stack.memory.add(tenant, t.project, f"Completed task: {t.title}. {summary[:300]}", "episode",
                                         by=agent.id)
-            await self.stack.hooks.run(tenant, "task_done", {"task": t.model_dump(mode="json")}, project.path)
+            await self.stack.hooks.run(tenant, "task_done", {"task": t.model_dump(mode="json")}, str(main_root))
             if t.goal:
                 await self._journal(tenant, t.goal, "progress", f"Task done: {t.title}")
             return
@@ -405,6 +427,8 @@ class Orchestrator:
             await self._set(tenant, t, "pending", agent="reviewer", reason="retry", feedback=feedback[:500])
             return
         t.result = f"Failed after {len(t.attempts)} attempts. Last feedback: {feedback}"
+        if wt:  # drop the checkout, keep the branch so the work can be inspected
+            await gitwork.remove(main_root, wt, tid, delete_branch=False)
         await self._set(tenant, t, "failed", agent="orchestrator", feedback=feedback[:500])
         if t.goal:
             await self._journal(tenant, t.goal, "progress", f"Task failed: {t.title} — {feedback[:200]}")
@@ -424,6 +448,8 @@ class Orchestrator:
             return ("pass" if not summary.startswith("ERROR") else "fail"), "", ""
         prompt = (f"# Review this task\n\n## Task\n{t.title}\n\n{t.description}\n\n"
                   f"## Executor's report\n{summary[:6000]}\n\n")
+        if a.diff:
+            prompt += f"## Files changed (git diff --stat)\n```\n{a.diff[-3000:]}\n```\n\n"
         if t.test_report:
             prompt += f"## Tester's report\n{t.test_report[:3000]}\n\n"
         if t.verify:
