@@ -113,6 +113,7 @@ function OrchestratorTab({ s, onSave }: { s: Settings; onSave: (p: Record<string
         <Num label="Ideas every (hours)" hint="0 disables the heartbeat." step={0.5} value={o.idea_interval_hours} onChange={(n) => setO({ ...o, idea_interval_hours: n })} />
         <Num label="Verify timeout (s)" value={o.verify_timeout} onChange={(n) => setO({ ...o, verify_timeout: n })} />
         <Num label="Escalate after (failed attempts)" hint="0 = never. Needs an escalation model in Models." value={o.escalate_after} onChange={(n) => setO({ ...o, escalate_after: n })} />
+        <Field label="When a task passes" hint="pr pushes the task branch and opens a pull request with the GitHub CLI (gh); the remote must be set up."><select className="input" value={o.merge_mode} onChange={(e) => setO({ ...o, merge_mode: e.target.value })}><option value="merge">merge into the project folder</option><option value="pr">open a pull request</option></select></Field>
         <label className="col-span-2 flex items-center gap-2 text-[13px]"><Toggle on={o.git_isolation} onChange={(v) => setO({ ...o, git_isolation: v })} /> Git isolation: each task works on its own branch and worktree, merged on pass (git projects only)</label>
       </div>
       <label className="flex items-center gap-2 text-[13px]"><Toggle on={o.auto_approve_ideas} onChange={(v) => setO({ ...o, auto_approve_ideas: v })} /> Auto-queue task-sized ideas (no approval)</label>

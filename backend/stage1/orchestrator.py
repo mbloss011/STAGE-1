@@ -401,7 +401,16 @@ class Orchestrator:
         if lesson:
             await self.stack.memory.add(tenant, t.project, lesson, "lesson", by="reviewer")
 
-        if verdict == "pass" and wt:
+        pr_url = ""
+        if verdict == "pass" and wt and cfg.merge_mode == "pr":
+            ok, out = await gitwork.open_pr(main_root, tid, t.title, f"{t.description}\n\n{summary[:3000]}\n\n---\nOpened by STAGE-1 (task {tid}).")
+            if not ok:
+                t.question = f"The task passed, but the pull request could not be opened: {out}. The branch {gitwork.branch_name(tid)} is kept."
+                await self._set(tenant, t, "blocked", agent="orchestrator", reason="pull request failed")
+                return
+            pr_url = out.splitlines()[-1] if out else ""
+            await gitwork.remove(main_root, wt, tid, delete_branch=False)
+        elif verdict == "pass" and wt:
             ok, out = await gitwork.merge(main_root, tid, t.title)
             if not ok:
                 t.question = (f"The task passed, but its branch {gitwork.branch_name(tid)} does not merge cleanly into the "
@@ -411,7 +420,7 @@ class Orchestrator:
                 return
             await gitwork.remove(main_root, wt, tid, delete_branch=True)
         if verdict == "pass":
-            t.result = summary[:4000]
+            t.result = summary[:4000] + (f"\n\nPull request: {pr_url}" if pr_url else "")
             await self._set(tenant, t, "done", agent="reviewer", feedback=feedback[:500])
             await self.stack.memory.add(tenant, t.project, f"Completed task: {t.title}. {summary[:300]}", "episode",
                                         by=agent.id)

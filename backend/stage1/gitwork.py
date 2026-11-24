@@ -89,6 +89,28 @@ async def merge(root: Path, tid: str, title: str) -> tuple[bool, str]:
     return True, out[-500:]
 
 
+async def open_pr(root: Path, tid: str, title: str, body: str) -> tuple[bool, str]:
+    """Push the task branch to ``origin`` and open a pull request with the GitHub CLI. Returns (ok, url or error)."""
+    if not shutil.which("gh"):
+        return False, "the GitHub CLI (gh) is not installed"
+    code, remote = await git(root, "remote", "get-url", "origin")
+    if code != 0:
+        return False, "this repository has no 'origin' remote"
+    code, out = await git(root, "push", "-u", "origin", branch_name(tid), timeout=180)
+    if code != 0:
+        return False, f"git push failed: {out[-500:]}"
+    proc = await asyncio.create_subprocess_exec(
+        "gh", "pr", "create", "--head", branch_name(tid), "--title", title[:200], "--body", body[:6000],
+        cwd=str(root), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, stdin=asyncio.subprocess.DEVNULL)
+    try:
+        out_b, _ = await asyncio.wait_for(proc.communicate(), 120)
+    except TimeoutError:
+        proc.kill()
+        return False, "gh pr create timed out"
+    text = out_b.decode(errors="replace").strip()
+    return proc.returncode == 0, text[-500:]
+
+
 async def remove(root: Path, wt: Path, tid: str, delete_branch: bool) -> None:
     await git(root, "worktree", "remove", "--force", str(wt))
     if wt.exists():

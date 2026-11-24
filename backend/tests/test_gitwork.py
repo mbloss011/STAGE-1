@@ -93,3 +93,36 @@ async def test_non_git_project_is_unaffected(stack, project):
     stack.llm.script("Reviewer", '{"verdict": "pass", "feedback": ""}')
     t = await run(stack, project, t)
     assert t.status == "done" and (Path(project.path) / "p.txt").exists() and not t.attempts[-1].diff
+
+
+async def test_pr_mode_pushes_branch_and_opens_pr(stack, project, tmp_path, monkeypatch):
+    root = Path(project.path)
+    make_repo(root)
+    origin = tmp_path / "origin.git"
+    sh(tmp_path, "git", "init", "-q", "--bare", str(origin))
+    sh(root, "git", "remote", "add", "origin", str(origin))
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "gh").write_text("#!/bin/sh\necho https://github.com/x/y/pull/7\n")
+    (bin_ / "gh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{__import__('os').environ['PATH']}")
+    await stack.patch_settings(T, {"orchestrator": {"merge_mode": "pr"}})
+    t = Task(project=project.id, title="feature", verify="test -f f.txt")
+    await stack.db.put(T, "task", t, project=project.id)
+    stack.llm.script("Builder", [("write_file", {"path": "f.txt", "content": "x"})], "done")
+    stack.llm.script("Reviewer", '{"verdict": "pass", "feedback": ""}')
+    t = await run(stack, project, t)
+    assert t.status == "done" and "pull/7" in t.result
+    assert not (root / "f.txt").exists()  # not merged locally
+    assert "stage1/" in sh(origin, "git", "branch")  # pushed
+
+
+async def test_pr_mode_without_remote_blocks(stack, project):
+    make_repo(Path(project.path))
+    await stack.patch_settings(T, {"orchestrator": {"merge_mode": "pr"}})
+    t = Task(project=project.id, title="feature", verify="true")
+    await stack.db.put(T, "task", t, project=project.id)
+    stack.llm.script("Builder", "done")
+    stack.llm.script("Reviewer", '{"verdict": "pass", "feedback": ""}')
+    t = await run(stack, project, t)
+    assert t.status == "blocked" and "pull request" in t.question

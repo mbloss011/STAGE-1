@@ -103,6 +103,7 @@ class OrchestratorSettings(BaseModel):
     tick_seconds: float = 2.0
     verify_timeout: int = 300
     escalate_after: int = 2  # failed attempts before the builder is swapped for models.escalate (if set)
+    merge_mode: str = "merge"  # merge: merge passing tasks into the main folder | pr: push the branch and open a pull request (gh)
     git_isolation: bool = True  # each task works on its own git branch + worktree (git projects only) and is merged on pass
 
 

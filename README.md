@@ -88,7 +88,7 @@ The default project is `~/.stage1/workspaces/default`, or set `STAGE1_DEFAULT_PR
 projects from the switcher at the top of the sidebar.
 
 Development: `make dev-api` and `make dev-ui` (Vite on :5173 with hot reload, proxied to the API).
-Tests: `make test`.
+Tests: `make test` (backend, type check and UI tests). Lint: `make lint`.
 
 ## Configuration
 
@@ -123,6 +123,22 @@ voice_studio, motion_studio, brand_studio, music_studio). The status chips show 
 **Skills that render video or 3D** run their CLIs in the sandbox and need network access the first time
 (npm packages, Remotion's headless Chrome, the Blender download into the sandbox's persistent `~/.local`).
 
+## Guard rails and operations
+
+| | |
+|---|---|
+| **Sandbox by default** | `auto` uses bubblewrap and *refuses* agent shell commands when none is installed. Running without isolation needs mode `none`, chosen explicitly. `stage1 doctor` and Settings → Sandbox warn about it. |
+| **Git isolation** | In a git project every task works on its own branch and worktree (`~/.stage1/worktrees`). The Reviewer sees the diff, a failing task never touches your folder, and a passing one is merged (or pushed as a pull request with `gh`: Settings → Orchestrator → *When a task passes*). Merge conflicts block the task with a question. |
+| **Limits** | Settings → Limits: tokens per day, tokens per task, minutes per task. A task that hits one is blocked with a question instead of running away. |
+| **Approvals** | Settings → Approvals: regex rules per tool. `ask` pauses the agent until a human approves or denies it in the UI (destructive `rm -rf`, `git push`, `sudo`, `curl … | sh` and similar are on by default); unanswered requests are denied after a timeout. |
+| **Escalation** | Set an escalation model in Settings → Models; a task moves to it after N failed attempts, so cheap models do the easy work. |
+| **Trace and cost** | Every task's drawer has a Trace: each tool call in order, with tokens and model calls for that task. |
+| **Audit log** | Settings → Access: who changed settings, members, keys, agents, extensions and approvals. Tokens and API keys can expire (`--expires-days`). |
+| **Teams** | Add ready-made squads (web, docs, data) from the Team page, or export and import a whole team as JSON. |
+| **Backup** | `stage1 backup [--workspaces]` (safe while running) and `stage1 restore FILE`. Database upgrades are versioned migrations. |
+| **Evals** | `make eval` runs a benchmark of real coding tasks through the whole flow against your models and saves pass rate, attempts, tokens and time. See `backend/evals/README.md`. |
+| **Start fast** | `stage1 init ./my-project --demo` creates a git project, registers it and queues a starter task. |
+
 ## Security
 
 - **Loopback by default, without a token.** Requests must carry a loopback `Host` (blocks DNS
@@ -130,6 +146,7 @@ voice_studio, motion_studio, brand_studio, music_studio). The status chips show 
 - **Off loopback, every request needs a token**: the admin token, or an API key (`stage1 key --workspace
   NAME`, or Settings → Access). **Workspaces are isolated**: each workspace's projects, agents, tasks,
   memory and usage are separate. Inside a workspace, member roles decide who can configure what.
+- Agent shell commands are refused when no sandbox is available (see Guard rails).
 - File tools are always confined to the project folder (symlink-safe). `bash`, verify commands and
   skill scripts run in the sandbox. **bwrap** gives a read-only host, a writable project, a private
   `/tmp` and a hidden `$HOME`; only `~/.local` and `~/.cache` persist per project, under
@@ -160,7 +177,14 @@ with the orchestrator, all on PostgreSQL + NATS.
 
 ```
 backend/stage1/
-  api.py            REST + WebSocket API, auth, static UI
+  api.py            app factory, auth guard, audit, static UI
+  routes/           HTTP + WebSocket routes by area (system, workspace, projects, agents, sessions, work, knowledge, extensions, live)
+  auth.py           tokens, roles, permission helpers
+  gitwork.py        per-task git branches/worktrees, merge, pull requests
+  approvals.py      human approval gates for risky tool calls
+  migrations.py     versioned schema migrations
+  backup.py         backup and restore
+  templates.py      ready-made specialist squads
   core.py           service container: settings, events, workspaces, presence, seed team
   agent.py          the agent loop: streaming, parallel tools, steering, compaction, delegation
   orchestrator.py   task state machine (research → build → test → review), goal planner, ideas
@@ -176,6 +200,7 @@ backend/stage1/
   media_tools.py    image / character / video / voice / music tools
   builtin_skills/   remotion-video, hyperframes-video, blender-3d, comfy-media
   memory.py skills.py mcp_host.py hooks.py sandbox.py documents.py observability.py cli.py
+backend/evals/      benchmark suite and runner (python -m evals.run)
 backend/tests/      agent loop, flow control, delegation, FSM, planner, scheduler, API, members & isolation
 frontend/src/       React + Tailwind UI (views/, components/, lib/)
 ```
