@@ -97,6 +97,14 @@ class OrchestratorSettings(BaseModel):
     verify_timeout: int = 300
 
 
+class LimitSettings(BaseModel):
+    """Spend and runtime guard rails for autonomous work (0 = unlimited). Chats you start yourself are never cut off."""
+
+    daily_tokens: int = 0  # prompt+completion tokens per workspace per day; the orchestrator pauses new work above it
+    task_tokens: int = 0  # tokens one task may use across all attempts and helpers before it is blocked for a human
+    task_minutes: int = 0  # wall-clock minutes one task attempt cycle may run before it is blocked for a human
+
+
 class SandboxSettings(BaseModel):
     mode: str = "auto"  # auto (bwrap, else refuse) | bwrap | docker | none (explicit opt-out: no isolation)
     network: bool = True
@@ -154,6 +162,7 @@ class Settings(BaseModel):
     models: ModelRoles = Field(default_factory=ModelRoles)
     orchestrator: OrchestratorSettings = Field(default_factory=OrchestratorSettings)
     sandbox: SandboxSettings = Field(default_factory=SandboxSettings)
+    limits: LimitSettings = Field(default_factory=LimitSettings)
     vision: VisionSettings = Field(default_factory=VisionSettings)
     comfy: ComfySettings = Field(default_factory=ComfySettings)
     flow: FlowSettings = Field(default_factory=FlowSettings)

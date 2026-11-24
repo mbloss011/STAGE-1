@@ -52,6 +52,11 @@ class Orchestrator:
         self.stack = stack
         self.running: dict[str, tuple[str, asyncio.Task]] = {}  # task id -> (tenant, asyncio task)
         self.task_sessions: dict[str, str] = {}  # session id -> task id
+        self.task_tokens: dict[str, int] = {}  # task id -> tokens used by this process
+        self.budget_stops: dict[str, str] = {}  # task id -> why a guard rail stopped it
+        self._day_cache: tuple[float, int] = (0.0, 0)
+        self.budget_paused: dict[str, bool] = {}
+        self._limits_cache: dict[str, int] = {}
         self.planning: dict[str, asyncio.Task] = {}  # tenant -> planner task
         self.ideating: dict[str, asyncio.Task] = {}
         self._loop: asyncio.Task | None = None
@@ -106,11 +111,45 @@ class Orchestrator:
     def status(self, tenant: str) -> dict:
         return {"state": self.state, "last_tick": self.last_tick,
                 "running_tasks": [tid for tid, (t, _) in self.running.items() if t == tenant],
-                "planning": tenant in self.planning, "ideating": tenant in self.ideating}
+                "planning": tenant in self.planning, "ideating": tenant in self.ideating,
+                "budget_paused": self.budget_paused.get(tenant, False)}
+
+    # ───────────────────────────────────────────── guard rails
+    def note_usage(self, sid: str, tokens: int) -> None:
+        """Called for every model call: stops a task that has used more tokens than its limit allows."""
+        tid = self.task_sessions.get(sid)
+        if not tid:
+            return
+        self.task_tokens[tid] = used = self.task_tokens.get(tid, 0) + tokens
+        st = self.running.get(tid)
+        limit = self._limits_cache.get(st[0], 0) if st else 0
+        if st and limit and used > limit and tid not in self.budget_stops:
+            self.budget_stops[tid] = f"token limit reached ({used:,} > {limit:,} tokens)"
+            st[1].cancel()
+
+    async def tokens_today(self, tenant: str) -> int:
+        ts, n = self._day_cache
+        if time.time() - ts < 15:
+            return n
+        since = time.mktime(time.strptime(time.strftime("%Y-%m-%d"), "%Y-%m-%d"))
+        u = await self.stack.db.usage_summary(tenant, since)
+        n = sum(r["prompt"] + r["completion"] for r in u["by_model"])
+        self._day_cache = (time.time(), n)
+        return n
 
     # ───────────────────────────────────────────── scheduling
     async def tick(self, tenant: str) -> None:
-        s = (await self.stack.settings(tenant)).orchestrator
+        full = await self.stack.settings(tenant)
+        s = full.orchestrator
+        self._limits_cache[tenant] = full.limits.task_tokens
+        if full.limits.daily_tokens and await self.tokens_today(tenant) >= full.limits.daily_tokens:
+            if not self.budget_paused.get(tenant):
+                self.budget_paused[tenant] = True
+                await self.stack.emit(tenant, None, "orchestrator.budget",
+                                      {"text": f"Daily token limit ({full.limits.daily_tokens:,}) reached: new autonomous work is paused until tomorrow or the limit is raised."},
+                                      agent="orchestrator", persist=True)
+            return
+        self.budget_paused[tenant] = False
         projects = {p.id: p for p in await self.stack.db.list(tenant, "project", Project) if not p.archived}
         tasks = [t for t in await self.stack.db.list(tenant, "task", Task) if t.project in projects]
         mine = [tid for tid, (t, _) in self.running.items() if t == tenant]
@@ -201,12 +240,27 @@ class Orchestrator:
         return await self.stop_task("", tid) if tid else False
 
     # ───────────────────────────────────────────── one task, end to end
+    async def _block(self, tenant: str, tid: str, why: str) -> None:
+        t = await self.stack.db.get(tenant, "task", tid, Task)
+        if t and t.status in WORKING:
+            if t.attempts and not t.attempts[-1].finished:
+                t.attempts[-1].finished, t.attempts[-1].verdict = now(), "stopped"
+            t.question = f"Stopped by a guard rail: {why}. Raise the limit in Settings → Limits and re-run, or adjust the task."
+            await self._set(tenant, t, "blocked", reason=why)
+
     async def _guard(self, tenant: str, tid: str, agent: AgentProfile, project: Project) -> None:
         try:
-            await self.run_task(tenant, tid, agent, project)
+            minutes = (await self.stack.settings(tenant)).limits.task_minutes
+            try:
+                async with asyncio.timeout(minutes * 60 if minutes else None):
+                    await self.run_task(tenant, tid, agent, project)
+            except TimeoutError:
+                await self._block(tenant, tid, f"time limit reached ({minutes} min)")
         except asyncio.CancelledError:
             t = await self.stack.db.get(tenant, "task", tid, Task)
-            if t and t.status in WORKING:
+            if tid in self.budget_stops:
+                await self._block(tenant, tid, self.budget_stops.pop(tid))
+            elif t and t.status in WORKING:
                 if self.shutting_down:  # server restart: run the task again on the next start
                     if t.attempts and not t.attempts[-1].finished:
                         t.attempts.pop()
@@ -224,6 +278,8 @@ class Orchestrator:
                 await self._set(tenant, t, "failed", error=str(e))
         finally:
             self.running.pop(tid, None)
+            self.task_tokens.pop(tid, None)
+            self.budget_stops.pop(tid, None)
             for sid, x in list(self.task_sessions.items()):
                 if x == tid:
                     del self.task_sessions[sid]

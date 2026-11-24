@@ -5,7 +5,7 @@ import { api, type AgentRole, type ApiKey, type Flow, type Member, type MemberRo
 import { useRefresh, useStore } from "../lib/store";
 
 export function SettingsView({ status, refreshStatus }: { status: Status | null; refreshStatus: () => void }) {
-  const [tab, setTab] = useState<"members" | "flow" | "models" | "providers" | "orchestrator" | "sandbox" | "vision" | "media" | "access" | "system">("members");
+  const [tab, setTab] = useState<"members" | "flow" | "models" | "providers" | "orchestrator" | "limits" | "sandbox" | "vision" | "media" | "access" | "system">("members");
   const [s, setS] = useState<Settings | null>(null);
   const [models, setModels] = useState<Record<string, { ok: boolean; models: string[]; error?: string }>>({});
   const load = () => api.settings().then(setS);
@@ -18,13 +18,14 @@ export function SettingsView({ status, refreshStatus }: { status: Status | null;
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="h-view"><h1 className="text-[15px] font-semibold">Settings</h1><span className="text-[12.5px] text-faint">Applied immediately; kept across restarts. Only owners and admins can change them.</span></div>
-      <Tabs className="px-6" value={tab} onChange={setTab} tabs={[{ id: "members", label: "Members" }, { id: "flow", label: "Flow" }, { id: "models", label: "Models" }, { id: "providers", label: "Providers" }, { id: "orchestrator", label: "Orchestrator" }, { id: "sandbox", label: "Sandbox" }, { id: "vision", label: "Vision" }, { id: "media", label: "Media" }, { id: "access", label: "Access" }, { id: "system", label: "System" }]} />
+      <Tabs className="px-6" value={tab} onChange={setTab} tabs={[{ id: "members", label: "Members" }, { id: "flow", label: "Flow" }, { id: "models", label: "Models" }, { id: "providers", label: "Providers" }, { id: "orchestrator", label: "Orchestrator" }, { id: "limits", label: "Limits" }, { id: "sandbox", label: "Sandbox" }, { id: "vision", label: "Vision" }, { id: "media", label: "Media" }, { id: "access", label: "Access" }, { id: "system", label: "System" }]} />
       <div className="min-h-0 flex-1 overflow-y-auto p-6"><div className="mx-auto max-w-3xl space-y-5">
         {tab === "members" && <MembersTab s={s} onSave={save} />}
         {tab === "flow" && <FlowTab s={s} onSave={save} />}
         {tab === "models" && <ModelsTab s={s} all={all} onSave={save} onScan={() => scan(true)} />}
         {tab === "providers" && <ProvidersTab s={s} models={models} onSave={save} />}
         {tab === "orchestrator" && <OrchestratorTab s={s} onSave={save} />}
+        {tab === "limits" && <LimitsTab s={s} onSave={save} />}
         {tab === "sandbox" && <SandboxTab s={s} onSave={save} status={status} />}
         {tab === "vision" && <VisionTab s={s} onSave={save} status={status} />}
         {tab === "media" && <MediaTab s={s} onSave={save} status={status} />}
@@ -163,11 +164,27 @@ function MediaTab({ s, onSave, status }: { s: Settings; onSave: (p: Record<strin
   );
 }
 
+function LimitsTab({ s, onSave }: { s: Settings; onSave: (p: Record<string, unknown>) => void }) {
+  const [x, setX] = useState(s.limits);
+  return (
+    <div className="card space-y-4 p-5">
+      <p className="text-[13px] text-muted">Guard rails for autonomous work. <span className="font-mono">0</span> means unlimited. Chats you start yourself are never cut off. A task that hits a limit is blocked with a question so you can raise the limit and re-run it.</p>
+      <div className="grid grid-cols-3 gap-4">
+        <Num label="Tokens per day" hint="Whole workspace. New tasks, goal planning and ideas pause above it." value={x.daily_tokens} onChange={(n) => setX({ ...x, daily_tokens: n })} />
+        <Num label="Tokens per task" hint="All attempts and helpers." value={x.task_tokens} onChange={(n) => setX({ ...x, task_tokens: n })} />
+        <Num label="Minutes per task" hint="Wall-clock, whole attempt cycle." value={x.task_minutes} onChange={(n) => setX({ ...x, task_minutes: n })} />
+      </div>
+      <div className="flex justify-end"><button className="btn-primary" onClick={() => onSave({ limits: x })}><Save size={14} /> Apply</button></div>
+    </div>
+  );
+}
+
 function SandboxTab({ s, onSave, status }: { s: Settings; onSave: (p: Record<string, unknown>) => void; status: Status | null }) {
   const [x, setX] = useState(s.sandbox);
   return (
     <div className="card space-y-4 p-5">
       <p className="text-[13px] text-muted">Where <span className="font-mono">bash</span>, verify commands and skill scripts run. File tools are always confined to the project. Active now: <b>{status?.sandbox}</b>.</p>
+      {(status?.sandbox === "unavailable" || status?.sandbox === "none") && <p className="rounded-md border border-warn/40 bg-warn/10 p-3 text-[13px] text-warn">{status.sandbox === "none" ? "Sandboxing is off: agent shell commands run with your full user permissions." : "No sandbox is available, so agent shell commands are refused. Install bubblewrap (apt install bubblewrap) or choose docker."}</p>}
       <div className="grid grid-cols-2 gap-4">
         <Field label="Mode"><select className="input" value={x.mode} onChange={(e) => setX({ ...x, mode: e.target.value })}>{["auto", "bwrap", "docker", "none"].map((m) => <option key={m}>{m}</option>)}</select></Field>
         <Num label="Command timeout (s)" value={x.timeout} onChange={(n) => setX({ ...x, timeout: n })} />
