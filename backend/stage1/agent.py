@@ -243,6 +243,10 @@ class AgentRun:
             TOOL_CALLS.labels(call.name[:60], "flow").inc()
             await self.emit("flow.redirect", {"tool": call.name, "reason": refusal[:300]}, persist=True)
             return refusal
+        gate = await self.stack.approvals.gate(self.tenant, self.project.id, self.session.id, self.agent.id, call.name, args)
+        if not gate.allowed:
+            TOOL_CALLS.labels(call.name[:60], "denied").inc()
+            return f"ERROR: this call needs human approval and was not approved: {gate.reason}. Do not retry it; choose a safer approach or ask the user."
         ctx = ToolCtx(self.stack, self.tenant, self.project, self.session, self.agent, self, call.id)
         self.current_tool = call.name
         try:

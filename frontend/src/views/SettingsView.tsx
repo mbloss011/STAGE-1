@@ -5,7 +5,7 @@ import { api, type AgentRole, type ApiKey, type Flow, type Member, type MemberRo
 import { useRefresh, useStore } from "../lib/store";
 
 export function SettingsView({ status, refreshStatus }: { status: Status | null; refreshStatus: () => void }) {
-  const [tab, setTab] = useState<"members" | "flow" | "models" | "providers" | "orchestrator" | "limits" | "sandbox" | "vision" | "media" | "access" | "system">("members");
+  const [tab, setTab] = useState<"members" | "flow" | "models" | "providers" | "orchestrator" | "limits" | "approvals" | "sandbox" | "vision" | "media" | "access" | "system">("members");
   const [s, setS] = useState<Settings | null>(null);
   const [models, setModels] = useState<Record<string, { ok: boolean; models: string[]; error?: string }>>({});
   const load = () => api.settings().then(setS);
@@ -18,13 +18,14 @@ export function SettingsView({ status, refreshStatus }: { status: Status | null;
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="h-view"><h1 className="text-[15px] font-semibold">Settings</h1><span className="text-[12.5px] text-faint">Applied immediately; kept across restarts. Only owners and admins can change them.</span></div>
-      <Tabs className="px-6" value={tab} onChange={setTab} tabs={[{ id: "members", label: "Members" }, { id: "flow", label: "Flow" }, { id: "models", label: "Models" }, { id: "providers", label: "Providers" }, { id: "orchestrator", label: "Orchestrator" }, { id: "limits", label: "Limits" }, { id: "sandbox", label: "Sandbox" }, { id: "vision", label: "Vision" }, { id: "media", label: "Media" }, { id: "access", label: "Access" }, { id: "system", label: "System" }]} />
+      <Tabs className="px-6" value={tab} onChange={setTab} tabs={[{ id: "members", label: "Members" }, { id: "flow", label: "Flow" }, { id: "models", label: "Models" }, { id: "providers", label: "Providers" }, { id: "orchestrator", label: "Orchestrator" }, { id: "limits", label: "Limits" }, { id: "approvals", label: "Approvals" }, { id: "sandbox", label: "Sandbox" }, { id: "vision", label: "Vision" }, { id: "media", label: "Media" }, { id: "access", label: "Access" }, { id: "system", label: "System" }]} />
       <div className="min-h-0 flex-1 overflow-y-auto p-6"><div className="mx-auto max-w-3xl space-y-5">
         {tab === "members" && <MembersTab s={s} onSave={save} />}
         {tab === "flow" && <FlowTab s={s} onSave={save} />}
         {tab === "models" && <ModelsTab s={s} all={all} onSave={save} onScan={() => scan(true)} />}
         {tab === "providers" && <ProvidersTab s={s} models={models} onSave={save} />}
         {tab === "orchestrator" && <OrchestratorTab s={s} onSave={save} />}
+        {tab === "approvals" && <ApprovalsTab s={s} onSave={save} />}
         {tab === "limits" && <LimitsTab s={s} onSave={save} />}
         {tab === "sandbox" && <SandboxTab s={s} onSave={save} status={status} />}
         {tab === "vision" && <VisionTab s={s} onSave={save} status={status} />}
@@ -110,6 +111,7 @@ function OrchestratorTab({ s, onSave }: { s: Settings; onSave: (p: Record<string
         <Num label="Goal task budget / day" hint="Caps model spend per goal." value={o.goal_daily_tasks} onChange={(n) => setO({ ...o, goal_daily_tasks: n })} />
         <Num label="Ideas every (hours)" hint="0 disables the heartbeat." step={0.5} value={o.idea_interval_hours} onChange={(n) => setO({ ...o, idea_interval_hours: n })} />
         <Num label="Verify timeout (s)" value={o.verify_timeout} onChange={(n) => setO({ ...o, verify_timeout: n })} />
+        <label className="col-span-2 flex items-center gap-2 text-[13px]"><Toggle on={o.git_isolation} onChange={(v) => setO({ ...o, git_isolation: v })} /> Git isolation: each task works on its own branch and worktree, merged on pass (git projects only)</label>
       </div>
       <label className="flex items-center gap-2 text-[13px]"><Toggle on={o.auto_approve_ideas} onChange={(v) => setO({ ...o, auto_approve_ideas: v })} /> Auto-queue task-sized ideas (no approval)</label>
       <div className="flex justify-end"><button className="btn-primary" onClick={() => onSave({ orchestrator: o })}><Save size={14} /> Apply</button></div>
@@ -160,6 +162,30 @@ function MediaTab({ s, onSave, status }: { s: Settings; onSave: (p: Record<strin
       </div>
       <label className="flex items-center gap-2 text-[13px]"><Toggle on={x.enabled} onChange={(v) => setX({ ...x, enabled: v })} /> Offer the media tools to agents</label>
       <div className="flex justify-end"><button className="btn-primary" onClick={() => onSave({ comfy: x })}><Save size={14} /> Apply</button></div>
+    </div>
+  );
+}
+
+function ApprovalsTab({ s, onSave }: { s: Settings; onSave: (p: Record<string, unknown>) => void }) {
+  const [x, setX] = useState(s.approvals);
+  const setRule = (i: number, patch: Partial<Settings["approvals"]["rules"][number]>) => setX({ ...x, rules: x.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+  return (
+    <div className="card space-y-4 p-5">
+      <p className="text-[13px] text-muted">Rules are checked top to bottom against the tool name and its arguments (a regular expression). The first match decides: <b>ask</b> pauses the agent until someone approves or denies it, <b>deny</b> refuses, <b>allow</b> runs. No match runs the call.</p>
+      <label className="flex items-center gap-2 text-[13px]"><Toggle on={x.enabled} onChange={(v) => setX({ ...x, enabled: v })} /> Approval gates on</label>
+      <Num label="Seconds to wait for a human" hint="After this the call is denied and the agent is told." value={x.timeout} onChange={(n) => setX({ ...x, timeout: n })} />
+      <div className="space-y-2">
+        {x.rules.map((r, i) => (
+          <div key={i} className="grid grid-cols-[110px_1fr_90px_32px] items-start gap-2">
+            <input className="input font-mono text-[12px]" value={r.tool} onChange={(e) => setRule(i, { tool: e.target.value })} placeholder="tool or *" />
+            <input className="input font-mono text-[12px]" value={r.match} onChange={(e) => setRule(i, { match: e.target.value })} placeholder="regex on the arguments (empty = always)" />
+            <select className="input" value={r.action} onChange={(e) => setRule(i, { action: e.target.value as "allow" | "ask" | "deny" })}>{["ask", "deny", "allow"].map((a) => <option key={a}>{a}</option>)}</select>
+            <button className="btn-ghost px-2" onClick={() => setX({ ...x, rules: x.rules.filter((_, j) => j !== i) })}>×</button>
+          </div>
+        ))}
+        <button className="btn-ghost" onClick={() => setX({ ...x, rules: [...x.rules, { tool: "bash", match: "", action: "ask", note: "" }] })}>Add rule</button>
+      </div>
+      <div className="flex justify-end"><button className="btn-primary" onClick={() => onSave({ approvals: x })}><Save size={14} /> Apply</button></div>
     </div>
   );
 }

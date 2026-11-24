@@ -28,7 +28,7 @@ export type Message = {
 export type TaskStatus = "proposed" | "pending" | "researching" | "active" | "testing" | "evaluating" | "troubleshooting" | "done" | "failed" | "blocked" | "cancelled";
 export type Attempt = {
   n: number; agent: string; started: number; finished: number | null; summary: string; verify_exit: number | null;
-  verify_output: string; verdict: string; feedback: string;
+  verify_output: string; verdict: string; feedback: string; diff?: string; branch?: string;
 };
 export type Task = {
   id: string; project: string; title: string; description: string; verify: string; status: TaskStatus; assignee: string;
@@ -59,7 +59,8 @@ export type Provider = { id: string; name: string; kind: "openai" | "anthropic";
 export type Settings = {
   providers: Provider[];
   models: { big: string; small: string; embed: string; vision: string; ocr: string; context_window: number };
-  orchestrator: { enabled: boolean; max_parallel_tasks: number; max_attempts: number; troubleshoot_after: number; troubleshoot_rounds: number; goal_daily_tasks: number; auto_approve_ideas: boolean; idea_interval_hours: number; tick_seconds: number; verify_timeout: number };
+  orchestrator: { enabled: boolean; max_parallel_tasks: number; max_attempts: number; troubleshoot_after: number; troubleshoot_rounds: number; goal_daily_tasks: number; auto_approve_ideas: boolean; idea_interval_hours: number; tick_seconds: number; verify_timeout: number; git_isolation: boolean };
+  approvals: { enabled: boolean; timeout: number; rules: ApprovalRule[] };
   limits: { daily_tokens: number; task_tokens: number; task_minutes: number };
   sandbox: { mode: string; network: boolean; ro_binds: string[]; docker_image: string; timeout: number };
   comfy: { enabled: boolean; url: string; timeout: number; output_dir: string };
@@ -124,7 +125,12 @@ async function req<T>(method: string, url: string, body?: unknown, raw?: FormDat
 const q = (o: Record<string, string | number | boolean | undefined | null>) =>
   "?" + Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&");
 
+export type ApprovalRule = { tool: string; match: string; action: "allow" | "ask" | "deny"; note: string };
+export type Approval = { id: string; project: string; session: string; agent: string; tool: string; arguments: Record<string, unknown>; note: string; ts: number; timeout: number };
+
 export const api = {
+  approvals: () => req<Approval[]>("GET", "/api/approvals"),
+  decideApproval: (id: string, allow: boolean) => req<{ ok: boolean }>("POST", `/api/approvals/${id}`, { allow }),
   authCheck: () => req<{ required: boolean; ok: boolean; member?: Principal | null }>("GET", "/api/auth/check"),
   me: () => req<{ member: Principal; workspace: { id: string; name: string }; open_mode: boolean }>("GET", "/api/me"),
   rotateMyToken: () => req<{ token: string }>("POST", "/api/me/token"),

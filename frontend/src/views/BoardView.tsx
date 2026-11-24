@@ -172,6 +172,7 @@ function TaskDetail({ task: t, all, goal, onClose, onOpenSession }: { task: Task
                 </div>
                 {a.feedback && <p className="mt-2 text-[12.5px] text-muted"><b className="text-ink">{a.feedback.startsWith("Tester:") ? "Test" : "Review"}:</b> {a.feedback.replace(/^Tester: /, "")}</p>}
                 {a.summary && <details className="mt-2 text-[12.5px]"><summary className="cursor-pointer text-faint">builder's report</summary><div className="mt-1"><Markdown>{a.summary}</Markdown></div></details>}
+                {a.diff && <details className="mt-1 text-[12.5px]"><summary className="cursor-pointer text-faint">changed files{a.branch ? ` · ${a.branch}` : ""}</summary><pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-bg p-2 font-mono text-[11.5px]">{a.diff}</pre></details>}
                 {a.verify_output && <details className="mt-1 text-[12.5px]"><summary className="cursor-pointer text-faint">verify output</summary><pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-bg p-2 font-mono text-[11.5px]">{a.verify_output}</pre></details>}
               </li>
             ))}

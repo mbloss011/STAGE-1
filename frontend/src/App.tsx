@@ -1,5 +1,6 @@
 import { KeyRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { ApprovalDock } from "./components/ApprovalDock";
 import { LogoFull, Sidebar } from "./components/Sidebar";
 import { Toaster } from "./components/ui";
 import { api, setToken, type Status } from "./lib/api";
@@ -92,6 +93,7 @@ function Shell() {
         {route.view === "extensions" && <ExtensionsView />}
         {route.view === "settings" && <SettingsView status={status} refreshStatus={refreshStatus} />}
       </main>
+      <ApprovalDock />
       <Toaster />
     </div>
   );

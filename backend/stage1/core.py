@@ -43,6 +43,8 @@ class Stack:
         self.mcp = McpHost(self)
         self.runs = RunManager(self)
         self.orchestrator: Any = None
+        from .approvals import Approvals
+        self.approvals = Approvals(self)
         # who is connected: tenant -> connection id -> {member, name, color, project, session, since}
         self.presence: dict[str, dict[str, dict]] = {}
 

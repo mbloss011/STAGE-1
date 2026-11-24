@@ -547,6 +547,17 @@ def create_app(boot: BootConfig | None = None, stack: Stack | None = None) -> Fa
         ts = await stack.db.list(T(request), "task", Task, project=project)
         return sorted(ts, key=lambda t: -t.updated)
 
+    @app.get("/api/approvals")
+    async def list_approvals(request: Request):
+        return stack.approvals.list(T(request))
+
+    @app.post("/api/approvals/{aid}")
+    async def decide_approval(request: Request, aid: str, body: dict = Body(...)):
+        ok = stack.approvals.resolve(T(request), aid, bool(body.get("allow")), by=M(request)["name"], reason=str(body.get("reason", "")))
+        if not ok:
+            raise HTTPException(404, "no such pending approval (already answered or timed out)")
+        return {"ok": True}
+
     @app.post("/api/tasks")
     async def create_task(request: Request, body: dict = Body(...)):
         tenant = T(request)
