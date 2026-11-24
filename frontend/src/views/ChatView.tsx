@@ -20,13 +20,13 @@ export function ChatView({ sid, onNew }: { sid: string | null; onNew: (agent?: s
   const store = useStore();
   const chat = sid ? store.chats[sid] : undefined;
   const [dock, setDock] = useState<"plan" | "canvas" | "activity">("plan");
-  const [dockOpen, setDockOpen] = useState(() => { try { return localStorage.getItem("aistack.dock") !== "0"; } catch { return true; } });
+  const [dockOpen, setDockOpen] = useState(() => { try { return localStorage.getItem("stage1.dock") !== "0"; } catch { return true; } });
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
 
   useEffect(() => { if (sid && !chat) store.loadChat(sid).catch(() => go("chat")); }, [sid]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { store.setViewing(sid); return () => store.setViewing(null); }, [sid]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { localStorage.setItem("aistack.dock", dockOpen ? "1" : "0"); } catch { /* storage unavailable */ } }, [dockOpen]);
+  useEffect(() => { try { localStorage.setItem("stage1.dock", dockOpen ? "1" : "0"); } catch { /* storage unavailable */ } }, [dockOpen]);
   useEffect(() => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;

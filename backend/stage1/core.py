@@ -16,7 +16,7 @@ from .llm import LLMHub
 from .models import AgentProfile, Project, Session
 from .team import default_team
 
-log = logging.getLogger("aistack.core")
+log = logging.getLogger("stage1.core")
 
 DEFAULT_TENANT = "default"
 
@@ -127,7 +127,7 @@ class Stack:
                     await self.db.put(tenant, "agent", a)
             projects = await self.db.list(tenant, "project", Project)
             if not projects:
-                path = Path(os.environ.get("AISTACK_DEFAULT_PROJECT", str(self.boot.home / "workspaces" / tenant))).expanduser()
+                path = Path(os.environ.get("STAGE1_DEFAULT_PROJECT", str(self.boot.home / "workspaces" / tenant))).expanduser()
                 path.mkdir(parents=True, exist_ok=True)
                 await self.db.put(tenant, "project", Project(name=path.name or "Workspace", path=str(path), default=True))
             self._seeded.add(tenant)

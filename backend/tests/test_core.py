@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from aistack.agent import AgentRun, to_llm
-from aistack.core import DEFAULT_TENANT as T
-from aistack.llm import ThinkSplitter, parse_json
-from aistack.models import Goal, Session, Task
-from aistack.orchestrator import Orchestrator
-from aistack.skills import Skills
-from aistack.tools import ToolCtx, allowed
+from stage1.agent import AgentRun, to_llm
+from stage1.core import DEFAULT_TENANT as T
+from stage1.llm import ThinkSplitter, parse_json
+from stage1.models import Goal, Session, Task
+from stage1.orchestrator import Orchestrator
+from stage1.skills import Skills
+from stage1.tools import ToolCtx, allowed
 
 
 # ───────────────────────────────────────────── units

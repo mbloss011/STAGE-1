@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from aistack import documents, vision
-from aistack.agent import AgentRun, to_llm
-from aistack.core import DEFAULT_TENANT as T
-from aistack.llm import LLMError
-from aistack.models import Session
+from stage1 import documents, vision
+from stage1.agent import AgentRun, to_llm
+from stage1.core import DEFAULT_TENANT as T
+from stage1.llm import LLMError
+from stage1.models import Session
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 needs_tesseract = pytest.mark.skipif(not shutil.which("tesseract") or not Path(FONT).exists(), reason="tesseract/font missing")
@@ -77,18 +77,18 @@ def test_to_llm_shows_recent_images_and_placeholders_older_ones():
 
 async def test_chat_image_reaches_the_model(stack, project):
     from PIL import Image
-    d = Path(project.path) / ".aistack" / "attachments"
+    d = Path(project.path) / ".stage1" / "attachments"
     d.mkdir(parents=True)
     Image.new("RGB", (40, 30), "blue").save(d / "pic.png")
     stack.llm.script("Lead", "A blue rectangle.")
     s = Session(project=project.id, agent="lead")
     await stack.save_session(T, s)
     out = await AgentRun(stack, T, project, s, await stack.agent(T, "lead")).run(
-        "what is this?", images=[".aistack/attachments/pic.png"])
+        "what is this?", images=[".stage1/attachments/pic.png"])
     assert out == "A blue rectangle."
     user = stack.llm.calls[-1][1][-1]
     assert user["role"] == "user" and user["content"][1]["image_url"]["url"].startswith("data:image/")
-    assert (await stack.db.messages(T, s.id))[0]["images"] == [".aistack/attachments/pic.png"]
+    assert (await stack.db.messages(T, s.id))[0]["images"] == [".stage1/attachments/pic.png"]
 
 
 async def test_model_rejecting_images_falls_back_to_text(stack, project):
@@ -121,7 +121,7 @@ async def test_view_image_tool_asks_the_vision_model(stack, project):
     async def complete(settings, ref, messages, *a, **k):
         if ref == "fake:vlm":
             seen["parts"] = [p["type"] for p in messages[0]["content"]]
-            from aistack.llm import Completion
+            from stage1.llm import Completion
             return Completion("It is green.", "", [], (1, 1))
         return await real(settings, ref, messages, *a, **k)
 

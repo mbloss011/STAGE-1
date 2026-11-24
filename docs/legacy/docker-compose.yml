@@ -24,11 +24,11 @@ services:
   #############################################################################
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: ai-stack-postgres
+    container_name: stage-1-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-aistack}
-      POSTGRES_USER: ${POSTGRES_USER:-aistack_user}
+      POSTGRES_DB: ${POSTGRES_DB:-stage1}
+      POSTGRES_USER: ${POSTGRES_USER:-stage1_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_secure_password}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
       # Connection pooling
@@ -42,9 +42,9 @@ services:
     ports:
       - "5432:5432"
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aistack_user} -d ${POSTGRES_DB:-aistack}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stage1_user} -d ${POSTGRES_DB:-stage1}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -69,7 +69,7 @@ services:
   #############################################################################
   redis:
     image: redis:7.2-alpine
-    container_name: ai-stack-redis
+    container_name: stage-1-redis
     restart: unless-stopped
     command: >
       redis-server
@@ -86,7 +86,7 @@ services:
     ports:
       - "6379:6379"
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
       test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
       interval: 10s
@@ -112,7 +112,7 @@ services:
   #############################################################################
   nats:
     image: nats:2.10-alpine
-    container_name: ai-stack-nats
+    container_name: stage-1-nats
     restart: unless-stopped
     command:
       - "--jetstream"
@@ -121,7 +121,7 @@ services:
       - "--max_mem_store=1GB"
       - "--http_port=8222"
       - "--port=4222"
-      - "--cluster_name=ai-stack-cluster"
+      - "--cluster_name=stage-1-cluster"
       - "--auth=${NATS_AUTH_TOKEN:-changeme_nats_token}"
       - "--log=/dev/stdout"
     volumes:
@@ -132,7 +132,7 @@ services:
       - "8222:8222"  # HTTP monitoring
       - "6222:6222"  # Routing port for clustering
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
       interval: 10s
@@ -158,7 +158,7 @@ services:
   #############################################################################
   minio:
     image: minio/minio:latest
-    container_name: ai-stack-minio
+    container_name: stage-1-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -171,7 +171,7 @@ services:
       - "9000:9000"  # API
       - "9001:9001"  # Console
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s
@@ -197,7 +197,7 @@ services:
   #############################################################################
   chromadb:
     image: chromadb/chroma:latest
-    container_name: ai-stack-chromadb
+    container_name: stage-1-chromadb
     restart: unless-stopped
     environment:
       CHROMA_SERVER_AUTH_PROVIDER: ${CHROMA_AUTH_PROVIDER:-}
@@ -211,7 +211,7 @@ services:
     ports:
       - "8001:8000"
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
       interval: 30s
@@ -237,7 +237,7 @@ services:
   #############################################################################
   nginx:
     image: nginx:1.25-alpine
-    container_name: ai-stack-nginx
+    container_name: stage-1-nginx
     restart: unless-stopped
     volumes:
       - ./infrastructure/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -247,7 +247,7 @@ services:
       - "80:80"
       - "443:443"
     networks:
-      - ai-stack-network
+      - stage-1-network
     depends_on:
       - backend
       - frontend
@@ -276,7 +276,7 @@ services:
   #############################################################################
   prometheus:
     image: prom/prometheus:latest
-    container_name: ai-stack-prometheus
+    container_name: stage-1-prometheus
     restart: unless-stopped
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -291,7 +291,7 @@ services:
     ports:
       - "9090:9090"
     networks:
-      - ai-stack-network
+      - stage-1-network
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
       interval: 10s
@@ -317,7 +317,7 @@ services:
   #############################################################################
   grafana:
     image: grafana/grafana:latest
-    container_name: ai-stack-grafana
+    container_name: stage-1-grafana
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
@@ -331,7 +331,7 @@ services:
     ports:
       - "3000:3000"
     networks:
-      - ai-stack-network
+      - stage-1-network
     depends_on:
       - prometheus
     healthcheck:
@@ -361,11 +361,11 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: ai-stack-backend
+    container_name: stage-1-backend
     restart: unless-stopped
     environment:
       - ENVIRONMENT=${ENVIRONMENT:-development}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-aistack_user}:${POSTGRES_PASSWORD:-changeme_secure_password}@postgres:5432/${POSTGRES_DB:-aistack}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-stage1_user}:${POSTGRES_PASSWORD:-changeme_secure_password}@postgres:5432/${POSTGRES_DB:-stage1}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-changeme_redis_password}@redis:6379/0
       - NATS_URL=nats://nats:4222
       - NATS_AUTH_TOKEN=${NATS_AUTH_TOKEN:-changeme_nats_token}
@@ -380,7 +380,7 @@ services:
     ports:
       - "8000:8000"
     networks:
-      - ai-stack-network
+      - stage-1-network
     depends_on:
       postgres:
         condition: service_healthy
@@ -417,7 +417,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: ai-stack-frontend
+    container_name: stage-1-frontend
     restart: unless-stopped
     environment:
       - VITE_API_BASE_URL=http://localhost:8000
@@ -425,7 +425,7 @@ services:
     ports:
       - "5173:80"
     networks:
-      - ai-stack-network
+      - stage-1-network
     depends_on:
       - backend
     healthcheck:
@@ -452,7 +452,7 @@ services:
 # Networks
 ###############################################################################
 networks:
-  ai-stack-network:
+  stage-1-network:
     driver: bridge
     ipam:
       driver: default

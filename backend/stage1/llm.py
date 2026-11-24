@@ -23,7 +23,7 @@ import httpx
 from .config import Provider, Settings
 from .observability import LLM_LATENCY, LLM_REQUESTS, LLM_TOKENS
 
-log = logging.getLogger("aistack.llm")
+log = logging.getLogger("stage1.llm")
 
 
 class LLMError(RuntimeError):

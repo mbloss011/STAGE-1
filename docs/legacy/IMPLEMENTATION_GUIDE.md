@@ -45,7 +45,7 @@ This is a **production-ready, enterprise-grade multi-tenant AI agent orchestrati
 ## 📂 Files Created
 
 ```
-ai-stack-project/
+STAGE-1/
 ├── README.md                    # Main documentation
 ├── DEPLOYMENT.md                # Deployment instructions  
 ├── .env.example                 # Environment template
@@ -100,7 +100,7 @@ docker-compose --version  # Should be 2.20+
 ### Step 2: Configure Environment
 
 ```bash
-cd ai-stack-project
+cd STAGE-1
 
 # Copy environment template
 cp .env.example .env
@@ -142,10 +142,10 @@ docker-compose ps
 
 ```bash
 # Create database schema
-docker-compose exec postgres psql -U aistack_user -d aistack -c "CREATE EXTENSION IF NOT EXISTS vector;"
+docker-compose exec postgres psql -U stage1_user -d stage1 -c "CREATE EXTENSION IF NOT EXISTS vector;"
 
 # Verify connection
-docker-compose exec postgres psql -U aistack_user -d aistack -c "SELECT version();"
+docker-compose exec postgres psql -U stage1_user -d stage1 -c "SELECT version();"
 ```
 
 ### Step 5: Start Application
@@ -500,7 +500,7 @@ grep NATS_AUTH_TOKEN .env
 docker-compose exec postgres pg_isready
 
 # Check credentials
-docker-compose exec postgres psql -U aistack_user -d aistack
+docker-compose exec postgres psql -U stage1_user -d stage1
 ```
 
 ### "Module not found"

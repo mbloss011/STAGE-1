@@ -2,7 +2,7 @@
 
 Everything the UI shows live (streamed tokens, tool calls, agent handoffs, task transitions) is an
 event. ``LocalBus`` fans out in-process; ``NatsBus`` routes through NATS so several API replicas
-behind a load balancer share one live stream (subject ``aistack.ev.<tenant>``).
+behind a load balancer share one live stream (subject ``stage1.ev.<tenant>``).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import json
 import logging
 from typing import Any, Awaitable, Callable
 
-log = logging.getLogger("aistack.bus")
+log = logging.getLogger("stage1.bus")
 
 Handler = Callable[[dict], Awaitable[None] | None]
 
@@ -78,11 +78,11 @@ class NatsBus(LocalBus):
                 log.exception("bad bus message")
 
         opts: dict[str, Any] = {"servers": [self.url], "max_reconnect_attempts": -1, "reconnect_time_wait": 2,
-                                "name": "aistack"}
+                                "name": "stage1"}
         if self.token:
             opts["token"] = self.token
         self._nc = await nats.connect(**opts)
-        await self._nc.subscribe("aistack.ev.>", cb=on_msg)
+        await self._nc.subscribe("stage1.ev.>", cb=on_msg)
         log.info("event bus connected to %s", self.url)
 
     async def stop(self) -> None:
@@ -93,7 +93,7 @@ class NatsBus(LocalBus):
         if not self._nc or not self._nc.is_connected:
             await self._deliver(event)  # degrade to local delivery rather than drop the event
             return
-        await self._nc.publish(f"aistack.ev.{event.get('tenant', '_')}", json.dumps(event, default=str).encode())
+        await self._nc.publish(f"stage1.ev.{event.get('tenant', '_')}", json.dumps(event, default=str).encode())
 
     @property
     def healthy(self) -> bool:

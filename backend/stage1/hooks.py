@@ -16,7 +16,7 @@ from .models import Hook
 if TYPE_CHECKING:
     from .core import Stack
 
-log = logging.getLogger("aistack.hooks")
+log = logging.getLogger("stage1.hooks")
 
 
 @dataclass
@@ -51,7 +51,7 @@ class Hooks:
             proc = await asyncio.create_subprocess_shell(
                 h.command, cwd=cwd if os.path.isdir(cwd) else None, stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-                env={**os.environ, "AISTACK_HOOK_EVENT": payload.get("event", "")})
+                env={**os.environ, "STAGE1_HOOK_EVENT": payload.get("event", "")})
             out, err = await asyncio.wait_for(proc.communicate(json.dumps(payload, default=str).encode()), h.timeout)
             return proc.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace")
         except asyncio.TimeoutError:

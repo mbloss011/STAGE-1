@@ -15,7 +15,7 @@ Key Features:
 - Correlation ID propagation for distributed tracing
 - Structured logging with context
 
-Author: AI Stack Team
+Author: STAGE-1 Team
 Date: 2025-02-11
 Version: 1.0.0
 """

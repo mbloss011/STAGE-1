@@ -37,19 +37,19 @@ class BootConfig(BaseModel):
 
     @classmethod
     def from_env(cls) -> "BootConfig":
-        home = Path(_env("AISTACK_HOME", str(Path.home() / ".aistack"))).expanduser()
+        home = Path(_env("STAGE1_HOME", str(Path.home() / ".stage1"))).expanduser()
         home.mkdir(parents=True, exist_ok=True)
         return cls(
             home=home,
-            database_url=_env("DATABASE_URL", f"sqlite+aiosqlite:///{home / 'aistack.db'}"),
-            bus=_env("AISTACK_BUS", "local"),
+            database_url=_env("DATABASE_URL", f"sqlite+aiosqlite:///{home / 'stage1.db'}"),
+            bus=_env("STAGE1_BUS", "local"),
             nats_url=_env("NATS_URL", "nats://127.0.0.1:4222"),
             nats_token=_env("NATS_AUTH_TOKEN"),
-            host=_env("AISTACK_HOST", "127.0.0.1"),
-            port=int(_env("AISTACK_PORT", "8770")),
-            auth_token=_env("AISTACK_TOKEN"),
-            log_json=_env("AISTACK_LOG_JSON", "0") in ("1", "true", "yes"),
-            daemon=_env("AISTACK_DAEMON", "1") in ("1", "true", "yes"),
+            host=_env("STAGE1_HOST", "127.0.0.1"),
+            port=int(_env("STAGE1_PORT", "8770")),
+            auth_token=_env("STAGE1_TOKEN"),
+            log_json=_env("STAGE1_LOG_JSON", "0") in ("1", "true", "yes"),
+            daemon=_env("STAGE1_DAEMON", "1") in ("1", "true", "yes"),
         )
 
     @property
@@ -185,15 +185,15 @@ def default_providers() -> list[Provider]:
 
 def default_settings() -> Settings:
     s = Settings(providers=default_providers())
-    if big := _env("AISTACK_BIG_MODEL"):
+    if big := _env("STAGE1_BIG_MODEL"):
         s.models.big = big
-    if small := _env("AISTACK_SMALL_MODEL"):
+    if small := _env("STAGE1_SMALL_MODEL"):
         s.models.small = small
-    if vision := _env("AISTACK_VISION_MODEL"):
+    if vision := _env("STAGE1_VISION_MODEL"):
         s.models.vision = vision
-    if comfy := _env("AISTACK_COMFY_URL"):
+    if comfy := _env("STAGE1_COMFY_URL"):
         s.comfy.url = comfy
-    if mode := _env("AISTACK_SANDBOX"):
+    if mode := _env("STAGE1_SANDBOX"):
         s.sandbox.mode = mode
     return s
 

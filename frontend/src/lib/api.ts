@@ -93,7 +93,7 @@ export type Usage = { by_agent: UsageRow[]; by_model: UsageRow[]; by_provider: U
 export type ApiKey = { id: string; name: string; tenant: string; prefix: string; created: number };
 
 // ───────────────────────────────────────────── transport
-const TOKEN_KEY = "aistack.token"; // key kept so existing sign-ins survive the rename
+const TOKEN_KEY = "stage1.token"; // key kept so existing sign-ins survive the rename
 export function getToken(): string | null {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 }
@@ -114,7 +114,7 @@ async function req<T>(method: string, url: string, body?: unknown, raw?: FormDat
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch { /* not json */ }
-    if (r.status === 401) window.dispatchEvent(new Event("aistack:unauthorized"));
+    if (r.status === 401) window.dispatchEvent(new Event("stage1:unauthorized"));
     throw new ApiError(r.status, msg);
   }
   return r.json() as Promise<T>;

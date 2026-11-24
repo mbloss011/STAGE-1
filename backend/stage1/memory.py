@@ -14,7 +14,7 @@ from .models import Memory
 if TYPE_CHECKING:
     from .core import Stack
 
-log = logging.getLogger("aistack.memory")
+log = logging.getLogger("stage1.memory")
 _WORD = re.compile(r"[a-z0-9_]{3,}")
 
 

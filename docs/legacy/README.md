@@ -22,7 +22,7 @@ A production-ready, enterprise-grade multi-tenant AI agent orchestration platfor
 ## 📁 Project Structure
 
 ```
-ai-stack-project/
+STAGE-1/
 ├── backend/                    # Core backend services
 │   ├── agents/                # Agent implementations
 │   │   ├── communication/     # User-facing chat agent
@@ -165,7 +165,7 @@ IDLE → ASSIGNED → EXECUTING → COMPLETED
 ```bash
 # Clone repository
 git clone <repo-url>
-cd ai-stack-project
+cd STAGE-1
 
 # Copy environment template
 cp .env.example .env

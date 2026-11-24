@@ -10,16 +10,16 @@ RUN npx tsc -b && npx vite build --outDir /out
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git curl tesseract-ocr poppler-utils ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd -m -u 1000 aistack
+    && useradd -m -u 1000 stage1
 WORKDIR /app
 COPY backend/pyproject.toml ./
-COPY backend/aistack ./aistack
-COPY --from=ui /out ./aistack/web/static
+COPY backend/stage1 ./stage1
+COPY --from=ui /out ./stage1/web/static
 RUN pip install --no-cache-dir ".[all]"
-USER aistack
-ENV AISTACK_HOME=/data AISTACK_HOST=0.0.0.0 AISTACK_PORT=8770 AISTACK_LOG_JSON=1 \
-    AISTACK_DEFAULT_PROJECT=/workspace AISTACK_SANDBOX=none
+USER stage1
+ENV STAGE1_HOME=/data STAGE1_HOST=0.0.0.0 STAGE1_PORT=8770 STAGE1_LOG_JSON=1 \
+    STAGE1_DEFAULT_PROJECT=/workspace STAGE1_SANDBOX=none
 VOLUME ["/data", "/workspace"]
 EXPOSE 8770
 HEALTHCHECK --interval=30s --timeout=5s CMD curl -fs http://127.0.0.1:8770/healthz || exit 1
-CMD ["aistack", "web"]
+CMD ["stage1", "web"]

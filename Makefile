@@ -6,7 +6,7 @@ install:            ## venv + backend (editable) + UI deps
 	uv venv $(VENV) --python 3.12 || python3 -m venv $(VENV)
 	uv pip install --python $(PY) -e "backend[all,dev]" || $(PY) -m pip install -e "backend[all,dev]"
 	cd frontend && npm ci
-ui:                 ## build the UI into backend/aistack/web/static
+ui:                 ## build the UI into backend/stage1/web/static
 	cd frontend && npm run build
 run: ui             ## production-style local run on http://127.0.0.1:8770
 	$(VENV)/bin/stage1 web

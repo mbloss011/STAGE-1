@@ -1,4 +1,4 @@
 global: {scrape_interval: 15s}
 scrape_configs:
-  - job_name: aistack
-    static_configs: [{targets: ["aistack:8770"]}]
+  - job_name: stage1
+    static_configs: [{targets: ["stage1:8770"]}]

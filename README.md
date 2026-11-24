@@ -84,7 +84,7 @@ make ui               # build the web UI
 .venv/bin/stage1 web --open          # http://127.0.0.1:8770
 ```
 
-The default project is `~/.aistack/workspaces/default`, or set `AISTACK_DEFAULT_PROJECT=/path`. Add more
+The default project is `~/.stage1/workspaces/default`, or set `STAGE1_DEFAULT_PROJECT=/path`. Add more
 projects from the switcher at the top of the sidebar.
 
 Development: `make dev-api` and `make dev-ui` (Vite on :5173 with hot reload, proxied to the API).
@@ -98,15 +98,15 @@ environment:
 
 | Variable | Default | |
 |---|---|---|
-| `AISTACK_HOME` | `~/.aistack` | data dir: SQLite DB, global skills, workspaces |
-| `DATABASE_URL` | SQLite in `AISTACK_HOME` | `postgresql+asyncpg://…` for PostgreSQL |
-| `AISTACK_BUS` | `local` | `nats` to share live events across replicas (`NATS_URL`, `NATS_AUTH_TOKEN`) |
-| `AISTACK_HOST` / `AISTACK_PORT` | `127.0.0.1` / `8770` | binding off-loopback requires a token |
-| `AISTACK_TOKEN` | — | admin token; auto-generated and printed when binding to a network address |
-| `AISTACK_DAEMON` | `1` | `0` = API only (run exactly one orchestrator replica) |
-| `AISTACK_BIG_MODEL`, `AISTACK_SMALL_MODEL` | LM Studio models | `provider:model` |
-| `AISTACK_VISION_MODEL` | the big model | model for `view_image` (must accept images) |
-| `AISTACK_COMFY_URL` | `http://127.0.0.1:8188` | ComfyUI with the studio custom nodes |
+| `STAGE1_HOME` | `~/.stage1` | data dir: SQLite DB, global skills, workspaces |
+| `DATABASE_URL` | SQLite in `STAGE1_HOME` | `postgresql+asyncpg://…` for PostgreSQL |
+| `STAGE1_BUS` | `local` | `nats` to share live events across replicas (`NATS_URL`, `NATS_AUTH_TOKEN`) |
+| `STAGE1_HOST` / `STAGE1_PORT` | `127.0.0.1` / `8770` | binding off-loopback requires a token |
+| `STAGE1_TOKEN` | — | admin token; auto-generated and printed when binding to a network address |
+| `STAGE1_DAEMON` | `1` | `0` = API only (run exactly one orchestrator replica) |
+| `STAGE1_BIG_MODEL`, `STAGE1_SMALL_MODEL` | LM Studio models | `provider:model` |
+| `STAGE1_VISION_MODEL` | the big model | model for `view_image` (must accept images) |
+| `STAGE1_COMFY_URL` | `http://127.0.0.1:8188` | ComfyUI with the studio custom nodes |
 | `LMSTUDIO_URL`, `OLLAMA_URL`, `*_API_KEY` | | providers; hosted ones enable themselves when their key is set |
 
 Model references are `provider:model` (e.g. `anthropic:claude-sonnet-5-5`, `lmstudio:qwen/qwen3.8-27b`) or
@@ -133,7 +133,7 @@ voice_studio, motion_studio, brand_studio, music_studio). The status chips show 
 - File tools are always confined to the project folder (symlink-safe). `bash`, verify commands and
   skill scripts run in the sandbox. **bwrap** gives a read-only host, a writable project, a private
   `/tmp` and a hidden `$HOME`; only `~/.local` and `~/.cache` persist per project, under
-  `.aistack/home`, so `pip install --user` works. **docker** runs a throwaway container as your uid.
+  `.stage1/home`, so `pip install --user` works. **docker** runs a throwaway container as your uid.
 - Project files are served with `Content-Security-Policy: sandbox`; canvas HTML renders in a sandboxed
   iframe.
 - Provider keys are never sent back to the browser (masked); keys can reference `$ENV_VARS`.
@@ -142,9 +142,9 @@ voice_studio, motion_studio, brand_studio, music_studio). The status chips show 
 ## Deploy
 
 ```bash
-cp .env.example .env            # set AISTACK_TOKEN and providers
+cp .env.example .env            # set STAGE1_TOKEN and providers
 docker compose up -d --build                                  # app (SQLite, in-process bus)
-docker compose --profile scale up -d                          # + PostgreSQL + NATS (set DATABASE_URL, AISTACK_BUS)
+docker compose --profile scale up -d                          # + PostgreSQL + NATS (set DATABASE_URL, STAGE1_BUS)
 docker compose --profile scale --profile monitoring up -d     # + Prometheus + Grafana
 ```
 
@@ -153,13 +153,13 @@ The image runs as a non-root user, keeps data in `/data` and projects in `/works
 tool calls, task transitions, active agents, HTTP, WebSocket clients). In the container the sandbox
 defaults to `none`, because the container itself is the isolation boundary.
 
-To scale out, run several API replicas with `AISTACK_DAEMON=0` behind a load balancer, plus one replica
+To scale out, run several API replicas with `STAGE1_DAEMON=0` behind a load balancer, plus one replica
 with the orchestrator, all on PostgreSQL + NATS.
 
 ## Layout
 
 ```
-backend/aistack/
+backend/stage1/
   api.py            REST + WebSocket API, auth, static UI
   core.py           service container: settings, events, workspaces, presence, seed team
   agent.py          the agent loop: streaming, parallel tools, steering, compaction, delegation
@@ -181,5 +181,4 @@ frontend/src/       React + Tailwind UI (views/, components/, lib/)
 docs/legacy/        the earlier scaffolding this replaced
 ```
 
-`stage1` and `aistack` are the same command. The Python package, the `AISTACK_*` environment variables and
-the `~/.aistack` data directory keep their names, so existing installs and data carry over unchanged.
+The CLI command is `stage1`; the Python package is `stage1`, configuration uses `STAGE1_*` environment variables, and data lives in `~/.stage1`.

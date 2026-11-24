@@ -24,7 +24,7 @@ function parseHash(): { view: View; sub: string | null } {
 
 function initialTheme(): "dark" | "light" {
   try {
-    const t = localStorage.getItem("aistack.theme");
+    const t = localStorage.getItem("stage1.theme");
     if (t === "dark" || t === "light") return t;
   } catch { /* storage unavailable */ }
   return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -44,7 +44,7 @@ function Shell() {
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem("aistack.theme", theme); } catch { /* storage unavailable */ }
+    try { localStorage.setItem("stage1.theme", theme); } catch { /* storage unavailable */ }
   }, [theme]);
 
   const refreshStatus = useCallback(() => {
@@ -125,8 +125,8 @@ export default function App() {
   useEffect(() => {
     api.authCheck().then((r) => setAuth(!r.required || r.ok ? "ok" : "login")).catch(() => setAuth("login"));
     const on = () => setAuth("login");
-    window.addEventListener("aistack:unauthorized", on);
-    return () => window.removeEventListener("aistack:unauthorized", on);
+    window.addEventListener("stage1:unauthorized", on);
+    return () => window.removeEventListener("stage1:unauthorized", on);
   }, []);
   if (auth === "checking") return null;
   if (auth === "login") return <Login onDone={() => setAuth("ok")} />;

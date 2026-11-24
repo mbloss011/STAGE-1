@@ -41,7 +41,7 @@ from .observability import TASK_TRANSITIONS
 if TYPE_CHECKING:
     from .core import Stack
 
-log = logging.getLogger("aistack.orchestrator")
+log = logging.getLogger("stage1.orchestrator")
 
 OPEN = ("proposed", "pending", "researching", "active", "testing", "evaluating", "troubleshooting", "blocked")
 WORKING = ("researching", "active", "testing", "evaluating", "troubleshooting")

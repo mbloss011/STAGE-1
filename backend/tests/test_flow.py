@@ -6,11 +6,11 @@ import asyncio
 
 import httpx
 
-from aistack.agent import AgentRun
-from aistack.api import create_app
-from aistack.core import DEFAULT_TENANT as T
-from aistack.models import AgentProfile, Session, Task
-from aistack.orchestrator import Orchestrator
+from stage1.agent import AgentRun
+from stage1.api import create_app
+from stage1.core import DEFAULT_TENANT as T
+from stage1.models import AgentProfile, Session, Task
+from stage1.orchestrator import Orchestrator
 
 
 def tool_names(stack_calls, agent: str) -> list[list[str]]:

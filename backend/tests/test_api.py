@@ -5,7 +5,7 @@ import asyncio
 import httpx
 import pytest
 
-from aistack.api import create_api_key, create_app
+from stage1.api import create_api_key, create_app
 
 
 @pytest.fixture

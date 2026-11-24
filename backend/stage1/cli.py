@@ -1,5 +1,5 @@
 """STAGE-1 by SIOPS command line: ``stage1 web`` (server + orchestrator), ``stage1 doctor``, ``stage1 member``,
-``stage1 key``. ``aistack`` is kept as an alias of ``stage1``."""
+``stage1 key``. ``stage1`` is kept as an alias of ``stage1``."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def cmd_web(args: argparse.Namespace) -> None:
         boot.daemon = False
     if not boot.loopback and not boot.auth_token:
         boot.auth_token = secrets.token_urlsafe(32)
-        print(f"\n  Binding to {boot.host}: an admin token is required.\n  AISTACK_TOKEN={boot.auth_token}\n", file=sys.stderr)
+        print(f"\n  Binding to {boot.host}: an admin token is required.\n  STAGE1_TOKEN={boot.auth_token}\n", file=sys.stderr)
     setup_logging(boot.log_json, args.log_level)
     url = f"http://{'127.0.0.1' if boot.host in ('0.0.0.0', '::') else boot.host}:{boot.port}"
     print(f"  STAGE-1 by SIOPS → {url}  (data: {boot.home}, db: {boot.database_url.split('://')[0]}, bus: {boot.bus})", file=sys.stderr)
@@ -71,7 +71,7 @@ def cmd_doctor(args: argparse.Namespace) -> None:
                 await stack.bus.stop()
             except Exception as e:  # noqa: BLE001
                 line(False, "nats", str(e))
-        line(stack.mcp.available(), "mcp sdk", "installed" if stack.mcp.available() else "pip install 'aistack[mcp]'")
+        line(stack.mcp.available(), "mcp sdk", "installed" if stack.mcp.available() else "pip install 'stage1[mcp]'")
         await stack.llm.close()
         await stack.db.close()
         return 1 if bad else 0

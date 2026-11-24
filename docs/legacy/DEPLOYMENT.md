@@ -1,4 +1,4 @@
-# Enterprise AI Stack - Deployment Guide
+# Enterprise STAGE-1 - Deployment Guide
 
 ## Quick Start - Local Development
 
@@ -23,7 +23,7 @@ sudo apt install -y nodejs
 ```bash
 # Clone repository
 git clone <repository-url>
-cd ai-stack-project
+cd STAGE-1
 
 # Create environment file
 cp .env.example .env
@@ -128,10 +128,10 @@ deploy:
 0 2 * * * /app/scripts/backup-postgres.sh
 
 # Manual backup
-docker-compose exec postgres pg_dump -U aistack_user aistack > backup.sql
+docker-compose exec postgres pg_dump -U stage1_user stage1 > backup.sql
 
 # Restore
-docker-compose exec -T postgres psql -U aistack_user aistack < backup.sql
+docker-compose exec -T postgres psql -U stage1_user stage1 < backup.sql
 ```
 
 ### Monitoring Setup
@@ -150,15 +150,15 @@ docker-compose exec -T postgres psql -U aistack_user aistack < backup.sql
 kubectl apply -f infrastructure/k8s/namespace.yaml
 
 # Deploy secrets
-kubectl create secret generic ai-stack-secrets \
+kubectl create secret generic stage-1-secrets \
   --from-env-file=.env \
-  -n ai-stack
+  -n stage-1
 
 # Deploy infrastructure
 kubectl apply -f infrastructure/k8s/
 
 # Check rollout
-kubectl rollout status deployment/backend -n ai-stack
+kubectl rollout status deployment/backend -n stage-1
 ```
 
 ---
@@ -186,7 +186,7 @@ asyncio.run(init_nats_client())
 docker-compose logs postgres | tail -50
 
 # Test connection
-docker-compose exec postgres psql -U aistack_user -d aistack -c "SELECT 1;"
+docker-compose exec postgres psql -U stage1_user -d stage1 -c "SELECT 1;"
 ```
 
 ### High Memory Usage
@@ -294,5 +294,5 @@ docker-compose up -d
 ## Support
 
 - **Documentation**: `/docs/`
-- **GitHub Issues**: https://github.com/yourorg/ai-stack/issues
+- **GitHub Issues**: https://github.com/yourorg/stage-1/issues
 - **Email**: devops@yourcompany.com

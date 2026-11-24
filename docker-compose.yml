@@ -1,20 +1,20 @@
-# AI Stack.
+# STAGE-1.
 #   docker compose up -d                                   app only (SQLite, in-process bus)
 #   docker compose --profile scale up -d                   + PostgreSQL + NATS
 #   docker compose --profile scale --profile monitoring up -d   + Prometheus + Grafana
-# For scale, set DATABASE_URL / AISTACK_BUS in .env (see .env.example).
-name: aistack
+# For scale, set DATABASE_URL / STAGE1_BUS in .env (see .env.example).
+name: stage1
 
 services:
-  aistack:
+  stage1:
     build: .
-    image: aistack:latest
+    image: stage1:latest
     restart: unless-stopped
     env_file: [.env]
     ports: ["127.0.0.1:8770:8770"]
     volumes:
-      - aistack_data:/data
-      - ${AISTACK_WORKSPACE:-./workspace}:/workspace
+      - stage1_data:/data
+      - ${STAGE1_WORKSPACE:-./workspace}:/workspace
     extra_hosts: ["host.docker.internal:host-gateway"]  # reach LM Studio / Ollama on the host
 
   postgres:
@@ -22,11 +22,11 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: aistack
-      POSTGRES_USER: aistack
+      POSTGRES_DB: stage1
+      POSTGRES_USER: stage1
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes: [postgres_data:/var/lib/postgresql/data]
-    healthcheck: {test: ["CMD-SHELL", "pg_isready -U aistack"], interval: 10s, retries: 5}
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U stage1"], interval: 10s, retries: 5}
 
   nats:
     profiles: [scale]
@@ -47,5 +47,5 @@ services:
     ports: ["127.0.0.1:3000:3000"]
 
 volumes:
-  aistack_data:
+  stage1_data:
   postgres_data:

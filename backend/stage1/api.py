@@ -516,7 +516,7 @@ def create_app(boot: BootConfig | None = None, stack: Stack | None = None) -> Fa
         tenant = T(request)
         s = await get_or_404(tenant, "session", sid, Session)
         p = await P(tenant, s.project)
-        d = Path(p.path) / ".aistack" / "attachments"
+        d = Path(p.path) / ".stage1" / "attachments"
         d.mkdir(parents=True, exist_ok=True)
         name = Path(file.filename or "file").name
         dest = d / f"{int(time.time())}-{name}"

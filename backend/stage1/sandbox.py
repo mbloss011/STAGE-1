@@ -25,7 +25,7 @@ def _clip(s: str) -> str:
 
 
 def project_home(cwd: Path) -> Path:
-    return cwd / ".aistack" / "home"
+    return cwd / ".stage1" / "home"
 
 
 def build_argv(cfg: SandboxSettings, cwd: Path, command: str, extra_ro: list[Path] | None = None) -> tuple[list[str], str]:

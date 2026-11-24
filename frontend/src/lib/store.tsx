@@ -31,7 +31,7 @@ const TICK_FOR: Record<string, Area> = {
 };
 
 function loadProjectId(): string {
-  try { return localStorage.getItem("aistack.project") ?? ""; } catch { return ""; }
+  try { return localStorage.getItem("stage1.project") ?? ""; } catch { return ""; }
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -68,7 +68,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const setProject = useCallback((id: string) => {
     setProjectId(id);
-    try { localStorage.setItem("aistack.project", id); } catch { /* storage unavailable */ }
+    try { localStorage.setItem("stage1.project", id); } catch { /* storage unavailable */ }
   }, []);
 
   const refreshMe = useCallback(async () => {

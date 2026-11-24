@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from aistack.config import BootConfig
-from aistack.core import DEFAULT_TENANT, Stack
-from aistack.llm import Delta, ToolCall
+from stage1.config import BootConfig
+from stage1.core import DEFAULT_TENANT, Stack
+from stage1.llm import Delta, ToolCall
 
 
 class FakeLLM:
@@ -47,7 +47,7 @@ class FakeLLM:
             yield Delta(tool_calls=calls, usage=(10, 5), finish="tool_calls")
 
     async def complete(self, settings, ref, messages, tools=None, temperature=0.2, max_tokens=None, on_usage=None):
-        from aistack.llm import Completion
+        from stage1.llm import Completion
         text = []
         async for d in self.stream(settings, ref, messages, tools, temperature, max_tokens, on_usage):
             text.append(d.text)
@@ -70,7 +70,7 @@ class FakeLLM:
 
 @pytest.fixture
 def boot(tmp_path: Path, monkeypatch) -> BootConfig:
-    monkeypatch.setenv("AISTACK_DEFAULT_PROJECT", str(tmp_path / "proj"))
+    monkeypatch.setenv("STAGE1_DEFAULT_PROJECT", str(tmp_path / "proj"))
     return BootConfig(home=tmp_path / "home", database_url=f"sqlite+aiosqlite:///{tmp_path / 'test.db'}", daemon=False)
 
 
@@ -87,5 +87,5 @@ async def stack(boot: BootConfig):
 
 @pytest.fixture
 async def project(stack: Stack):
-    from aistack.models import Project
+    from stage1.models import Project
     return (await stack.db.list(DEFAULT_TENANT, "project", Project))[0]

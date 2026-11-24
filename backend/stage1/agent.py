@@ -26,7 +26,7 @@ from . import vision
 if TYPE_CHECKING:
     from .core import Stack
 
-log = logging.getLogger("aistack.agent")
+log = logging.getLogger("stage1.agent")
 
 TOOL_RESULT_LIMIT = 24_000
 KEEP_RECENT = 8

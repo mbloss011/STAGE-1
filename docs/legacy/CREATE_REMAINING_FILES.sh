@@ -3,7 +3,7 @@
 
 set -e
 
-echo "Creating Enterprise AI Stack - Remaining Files..."
+echo "Creating Enterprise STAGE-1 - Remaining Files..."
 
 # Create __init__.py files
 find backend -type d -exec touch {}/__init__.py \;
@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     
     # Application
     environment: str = "development"
-    app_name: str = "ai-stack"
+    app_name: str = "stage-1"
     debug: bool = True
     log_level: str = "INFO"
     
@@ -179,7 +179,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="AI Stack API",
+    title="STAGE-1 API",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -197,14 +197,14 @@ app.add_middleware(
 @app.get("/health")
 async def health_check():
     """Health check endpoint."""
-    return {"status": "healthy", "service": "ai-stack"}
+    return {"status": "healthy", "service": "stage-1"}
 
 
 @app.get("/")
 async def root():
     """Root endpoint."""
     return {
-        "message": "Enterprise AI Stack API",
+        "message": "Enterprise STAGE-1 API",
         "version": "1.0.0",
         "docs": "/docs"
     }
@@ -275,7 +275,7 @@ EOFFEDOCKER
 
 cat > frontend/package.json << 'EOFPACKAGE'
 {
-  "name": "ai-stack-frontend",
+  "name": "stage-1-frontend",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -303,7 +303,7 @@ cat > frontend/index.html << 'EOFHTML'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Stack - Enterprise Multi-Agent System</title>
+    <title>STAGE-1 - Enterprise Multi-Agent System</title>
 </head>
 <body>
     <div id="root"></div>

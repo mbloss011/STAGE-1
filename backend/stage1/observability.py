@@ -9,15 +9,15 @@ import time
 
 from prometheus_client import Counter, Gauge, Histogram
 
-LLM_REQUESTS = Counter("aistack_llm_requests_total", "LLM requests", ["provider", "model", "status"])
-LLM_TOKENS = Counter("aistack_llm_tokens_total", "LLM tokens", ["provider", "model", "type"])
-LLM_LATENCY = Histogram("aistack_llm_request_seconds", "LLM request latency", ["provider", "model"],
+LLM_REQUESTS = Counter("stage1_llm_requests_total", "LLM requests", ["provider", "model", "status"])
+LLM_TOKENS = Counter("stage1_llm_tokens_total", "LLM tokens", ["provider", "model", "type"])
+LLM_LATENCY = Histogram("stage1_llm_request_seconds", "LLM request latency", ["provider", "model"],
                         buckets=(0.5, 1, 2, 5, 10, 20, 40, 80, 160, 320))
-TOOL_CALLS = Counter("aistack_tool_calls_total", "Tool calls", ["tool", "status"])
-TASK_TRANSITIONS = Counter("aistack_task_transitions_total", "Task FSM transitions", ["to"])
-AGENTS_ACTIVE = Gauge("aistack_agents_active", "Agent runs in progress", ["agent"])
-HTTP_REQUESTS = Counter("aistack_http_requests_total", "HTTP requests", ["method", "route", "status"])
-WS_CLIENTS = Gauge("aistack_ws_clients", "Connected WebSocket clients")
+TOOL_CALLS = Counter("stage1_tool_calls_total", "Tool calls", ["tool", "status"])
+TASK_TRANSITIONS = Counter("stage1_task_transitions_total", "Task FSM transitions", ["to"])
+AGENTS_ACTIVE = Gauge("stage1_agents_active", "Agent runs in progress", ["agent"])
+HTTP_REQUESTS = Counter("stage1_http_requests_total", "HTTP requests", ["method", "route", "status"])
+WS_CLIENTS = Gauge("stage1_ws_clients", "Connected WebSocket clients")
 
 
 class JsonFormatter(logging.Formatter):

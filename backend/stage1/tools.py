@@ -102,7 +102,7 @@ def allowed(patterns: list[str], name: str) -> bool:
 
 
 IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".mypy_cache", ".pytest_cache", "dist", "build",
-               ".next", ".aistack", ".idea", ".cache"}
+               ".next", ".stage1", ".idea", ".cache"}
 
 
 # ───────────────────────────────────────────────────────────── files
@@ -187,7 +187,7 @@ async def view_image(ctx: ToolCtx, a: dict) -> str:
             return f"ERROR: {ctx.rel(p)} is not an image or PDF"
     settings = await ctx.stack.settings(ctx.tenant)
     question = a.get("question") or "Describe this image in detail, including any visible text."
-    with tempfile.TemporaryDirectory(prefix="aistack-view-") as d:
+    with tempfile.TemporaryDirectory(prefix="stage1-view-") as d:
         imgs: list = []
         for p in paths:
             if p.suffix.lower() == ".pdf":

@@ -22,7 +22,7 @@ import httpx
 
 from .config import ComfySettings
 
-log = logging.getLogger("aistack.comfy")
+log = logging.getLogger("stage1.comfy")
 
 # studio -> build route
 STUDIOS = {"character": "/studio/build", "voice": "/voice/build", "motion": "/motion/build", "brand": "/brand/build",
@@ -92,7 +92,7 @@ class Comfy:
     async def upload(self, path: Path) -> str:
         """Upload a local file to ComfyUI's input folder; returns the name LoadImage/LoadAudio accept."""
         data = path.read_bytes()
-        name = f"aistack_{uuid.uuid4().hex[:8]}_{slug(path.stem, 40)}{path.suffix.lower()}"
+        name = f"stage1_{uuid.uuid4().hex[:8]}_{slug(path.stem, 40)}{path.suffix.lower()}"
         r = await self._req("POST", "/upload/image", timeout=300, files={"image": (name, data)},
                             data={"type": "input", "overwrite": "true"})
         j = r.json()
@@ -107,7 +107,7 @@ class Comfy:
         return j["prompt"]
 
     async def queue(self, graph: dict) -> str:
-        r = await self._req("POST", "/prompt", json={"prompt": graph, "client_id": "aistack"})
+        r = await self._req("POST", "/prompt", json={"prompt": graph, "client_id": "stage1"})
         j = r.json()
         if j.get("node_errors"):
             raise ComfyError(f"ComfyUI rejected the graph: {json.dumps(j['node_errors'])[:800]}")

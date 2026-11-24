@@ -1,10 +1,10 @@
-# Enterprise AI Stack - Makefile
+# Enterprise STAGE-1 - Makefile
 # Convenient commands for development and deployment
 
 .PHONY: help setup start stop restart logs clean test build deploy
 
 help: ## Show this help message
-	@echo "Enterprise AI Stack - Available Commands:"
+	@echo "Enterprise STAGE-1 - Available Commands:"
 	@echo ""
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
@@ -45,7 +45,7 @@ shell-backend: ## Open shell in backend container
 	docker-compose exec backend bash
 
 shell-postgres: ## Open PostgreSQL shell
-	docker-compose exec postgres psql -U aistack_user -d aistack
+	docker-compose exec postgres psql -U stage1_user -d stage1
 
 clean: ## Remove all containers and volumes (DESTRUCTIVE)
 	@echo "⚠️  WARNING: This will delete all data!"
@@ -84,12 +84,12 @@ init-db: ## Initialize database
 
 backup-db: ## Backup database
 	@mkdir -p backups
-	docker-compose exec postgres pg_dump -U aistack_user aistack > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
+	docker-compose exec postgres pg_dump -U stage1_user stage1 > backups/backup_$$(date +%Y%m%d_%H%M%S).sql
 	@echo "✅ Database backed up!"
 
 restore-db: ## Restore database (requires BACKUP_FILE variable)
 	@test -n "$(BACKUP_FILE)" || (echo "❌ BACKUP_FILE not set"; exit 1)
-	docker-compose exec -T postgres psql -U aistack_user aistack < $(BACKUP_FILE)
+	docker-compose exec -T postgres psql -U stage1_user stage1 < $(BACKUP_FILE)
 	@echo "✅ Database restored!"
 
 nats-info: ## Show NATS stream information

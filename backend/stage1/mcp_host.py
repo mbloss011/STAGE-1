@@ -15,7 +15,7 @@ from .models import McpServer
 if TYPE_CHECKING:
     from .core import Stack
 
-log = logging.getLogger("aistack.mcp")
+log = logging.getLogger("stage1.mcp")
 
 
 def slug(s: str) -> str:

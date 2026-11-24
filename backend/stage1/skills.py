@@ -1,8 +1,8 @@
 """Agent Skills (agentskills.io layout): a folder with SKILL.md (+ references/, scripts/, assets/).
 
 Only name + description go in the prompt; ``load_skill`` returns the instructions and a file index.
-Built-in skills ship with the package (``aistack/builtin_skills``); global skills live in
-``$AISTACK_HOME/skills`` and project skills in ``<project>/.aistack/skills``. Later layers override earlier
+Built-in skills ship with the package (``stage1/builtin_skills``); global skills live in
+``$STAGE1_HOME/skills`` and project skills in ``<project>/.stage1/skills``. Later layers override earlier
 ones by name, so a user can replace a built-in skill by saving one with the same name.
 """
 
@@ -54,7 +54,7 @@ class Skills:
 
     @staticmethod
     def project_dir(project_path: str) -> Path:
-        return Path(project_path) / ".aistack" / "skills"
+        return Path(project_path) / ".stage1" / "skills"
 
     def _scan(self, root: Path, scope: str) -> list[Skill]:
         out = []

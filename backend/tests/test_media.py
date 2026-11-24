@@ -8,10 +8,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from aistack.agent import AgentRun
-from aistack.core import DEFAULT_TENANT as T
-from aistack.models import Session
-from aistack.skills import Skills
+from stage1.agent import AgentRun
+from stage1.core import DEFAULT_TENANT as T
+from stage1.models import Session
+from stage1.skills import Skills
 
 PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00"
        b"\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82")

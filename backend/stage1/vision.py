@@ -133,7 +133,7 @@ def ocr_pdf_pages_local(pdf: Path, pages: list[int], lang: str = "eng") -> dict[
     if not (has_tesseract() and has_pdftoppm()):
         return {}
     out: dict[int, str] = {}
-    with tempfile.TemporaryDirectory(prefix="aistack-ocr-") as d:
+    with tempfile.TemporaryDirectory(prefix="stage1-ocr-") as d:
         for n in pages:
             try:
                 (img,) = render_pdf_pages(pdf, [n], Path(d))
@@ -184,7 +184,7 @@ async def ocr(llm: "LLMHub", settings: "Settings", p: Path, pages: list[int] | N
 
     if not is_pdf:
         return f"[OCR via {engine}]\n" + (await one(p) or "(no text found)")
-    with tempfile.TemporaryDirectory(prefix="aistack-ocr-") as d:
+    with tempfile.TemporaryDirectory(prefix="stage1-ocr-") as d:
         imgs = await asyncio.to_thread(render_pdf_pages, p, pages or [1], Path(d))
         out = [f"[OCR via {engine}]"]
         for n, img in zip(pages or [1], imgs):

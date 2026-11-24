@@ -2,6 +2,6 @@
 **/__pycache__
 **/.pytest_cache
 .venv
-backend/aistack/web/static
+backend/stage1/web/static
 docs
 *.db
