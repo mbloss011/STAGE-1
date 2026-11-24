@@ -9,19 +9,18 @@ calls fan out to teammates at once), and compacts its context when it nears the 
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any
 
+from . import flow, vision
 from .llm import LLMError, ToolCall, estimate_tokens
 from .models import AgentProfile, Project, Session
 from .observability import AGENTS_ACTIVE, TOOL_CALLS
-from . import flow
 from .team import system_prompt
 from .tools import ToolCtx, toolset
-from . import vision
 
 if TYPE_CHECKING:
     from .core import Stack
@@ -103,7 +102,7 @@ def _has_images(msgs: list[dict]) -> bool:
 
 
 class AgentRun:
-    def __init__(self, stack: "Stack", tenant: str, project: Project, session: Session, agent: AgentProfile,
+    def __init__(self, stack: Stack, tenant: str, project: Project, session: Session, agent: AgentProfile,
                  depth: int = 0, parent_session: str = "", parent_call: str = "", extra_system: str = ""):
         self.stack = stack
         self.tenant = tenant

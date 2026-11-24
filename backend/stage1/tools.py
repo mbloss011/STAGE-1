@@ -13,9 +13,10 @@ import html
 import json
 import os
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
@@ -29,12 +30,12 @@ if TYPE_CHECKING:
 
 @dataclass
 class ToolCtx:
-    stack: "Stack"
+    stack: Stack
     tenant: str
     project: Project
     session: Session
     agent: AgentProfile
-    run: "AgentRun"
+    run: AgentRun
     call_id: str = ""
 
     @property
@@ -527,7 +528,7 @@ async def run_skill_script(ctx: ToolCtx, a: dict) -> str:
     return f"[exit {code}]\n{out}"
 
 
-def toolset(stack: "Stack", tenant: str, agent: AgentProfile, disabled: set[str] | None = None,
+def toolset(stack: Stack, tenant: str, agent: AgentProfile, disabled: set[str] | None = None,
             force: set[str] | None = None) -> dict[str, Tool]:
     """The tools this agent may use: built-ins and MCP tools, filtered by the profile's patterns.
     ``disabled`` always wins; ``force`` adds tools the flow policy grants regardless of the profile."""

@@ -27,7 +27,7 @@ class HookResult:
 
 
 class Hooks:
-    def __init__(self, stack: "Stack"):
+    def __init__(self, stack: Stack):
         self.stack = stack
 
     async def run(self, tenant: str, event: str, payload: dict, cwd: str, matcher_value: str = "") -> HookResult:
@@ -54,7 +54,7 @@ class Hooks:
                 env={**os.environ, "STAGE1_HOOK_EVENT": payload.get("event", "")})
             out, err = await asyncio.wait_for(proc.communicate(json.dumps(payload, default=str).encode()), h.timeout)
             return proc.returncode or 0, out.decode(errors="replace"), err.decode(errors="replace")
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return 1, "", f"hook timed out after {h.timeout}s"
         except Exception as e:  # noqa: BLE001
             return 1, "", str(e)

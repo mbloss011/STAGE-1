@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 import re
 import time
-from typing import TYPE_CHECKING, Any, Awaitable
+from collections.abc import Awaitable
+from typing import TYPE_CHECKING, Any
 
 from .agent import AgentRun
 from .models import Session
@@ -17,7 +18,7 @@ MENTION = re.compile(r"^@([\w-]+)\s+", re.S)
 
 
 class RunManager:
-    def __init__(self, stack: "Stack"):
+    def __init__(self, stack: Stack):
         self.stack = stack
         self.active: dict[str, AgentRun] = {}  # session id -> run
         self.tasks: dict[str, asyncio.Task] = {}  # top-level session id -> asyncio task

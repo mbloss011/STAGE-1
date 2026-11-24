@@ -36,7 +36,7 @@ class BootConfig(BaseModel):
     daemon: bool = True
 
     @classmethod
-    def from_env(cls) -> "BootConfig":
+    def from_env(cls) -> BootConfig:
         home = Path(_env("STAGE1_HOME", str(Path.home() / ".stage1"))).expanduser()
         home.mkdir(parents=True, exist_ok=True)
         return cls(
@@ -98,7 +98,7 @@ class OrchestratorSettings(BaseModel):
 
 
 class SandboxSettings(BaseModel):
-    mode: str = "auto"  # auto | bwrap | docker | none
+    mode: str = "auto"  # auto (bwrap, else refuse) | bwrap | docker | none (explicit opt-out: no isolation)
     network: bool = True
     ro_binds: list[str] = Field(default_factory=list)
     docker_image: str = "python:3.12-slim"
@@ -203,7 +203,7 @@ def resolve_sandbox_mode(mode: str) -> str:
         return mode
     if shutil.which("bwrap"):
         return "bwrap"
-    return "none"
+    return "unavailable"  # never silently run agent shell commands unsandboxed; "none" must be chosen explicitly
 
 
 def deep_merge(base: dict, patch: dict) -> dict:

@@ -6,9 +6,21 @@
 import math
 
 import bpy
-
-from bhelpers import (args, assign, engine, export, floor, frame_objects, hex_color, material, render_still,
-                      reset, resolution, smooth, studio_lights)
+from bhelpers import (
+                      args,
+                      assign,
+                      engine,
+                      export,
+                      floor,
+                      frame_objects,
+                      hex_color,
+                      material,
+                      render_still,
+                      reset,
+                      resolution,
+                      smooth,
+                      studio_lights,
+)
 
 out = (args() or ["out/3d"])[0]
 

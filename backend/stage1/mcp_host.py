@@ -35,7 +35,7 @@ class Conn:
 
 
 class McpHost:
-    def __init__(self, stack: "Stack"):
+    def __init__(self, stack: Stack):
         self.stack = stack
         self.conns: dict[tuple[str, str], Conn] = {}
 
@@ -62,7 +62,7 @@ class McpHost:
         conn.task = asyncio.create_task(self._run(tenant, conn))
         try:
             await asyncio.wait_for(conn.ready.wait(), 30)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             conn.status, conn.error = "error", "timed out connecting"
         return conn
 
@@ -103,7 +103,7 @@ class McpHost:
             conn.stop.set()
             try:
                 await asyncio.wait_for(conn.task, 5)
-            except (asyncio.TimeoutError, Exception):  # noqa: BLE001
+            except (TimeoutError, Exception):  # noqa: BLE001
                 conn.task.cancel()
 
     async def stop_all(self) -> None:

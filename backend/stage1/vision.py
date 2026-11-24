@@ -144,15 +144,15 @@ def ocr_pdf_pages_local(pdf: Path, pages: list[int], lang: str = "eng") -> dict[
 
 
 # ───────────────────────────────────────────────────────────── model calls
-def vision_ref(settings: "Settings") -> str:
+def vision_ref(settings: Settings) -> str:
     return settings.models.vision or settings.models.big
 
 
-def ocr_ref(settings: "Settings") -> str:
+def ocr_ref(settings: Settings) -> str:
     return settings.models.ocr or vision_ref(settings)
 
 
-async def ask(llm: "LLMHub", settings: "Settings", images: list[Path], prompt: str, ref: str | None = None,
+async def ask(llm: LLMHub, settings: Settings, images: list[Path], prompt: str, ref: str | None = None,
               on_usage: Any = None, max_tokens: int = 4096) -> str:
     """Ask a vision model about one or more images."""
     parts: list[dict] = [image_part(p, settings.vision.max_image_px) for p in images]
@@ -162,7 +162,7 @@ async def ask(llm: "LLMHub", settings: "Settings", images: list[Path], prompt: s
     return res.text
 
 
-async def ocr(llm: "LLMHub", settings: "Settings", p: Path, pages: list[int] | None = None, engine: str | None = None,
+async def ocr(llm: LLMHub, settings: Settings, p: Path, pages: list[int] | None = None, engine: str | None = None,
               on_usage: Any = None) -> str:
     """OCR an image or PDF pages. engine: auto | tesseract | model."""
     import asyncio

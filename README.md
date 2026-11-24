@@ -178,7 +178,6 @@ backend/stage1/
   memory.py skills.py mcp_host.py hooks.py sandbox.py documents.py observability.py cli.py
 backend/tests/      agent loop, flow control, delegation, FSM, planner, scheduler, API, members & isolation
 frontend/src/       React + Tailwind UI (views/, components/, lib/)
-docs/legacy/        the earlier scaffolding this replaced
 ```
 
 The CLI command is `stage1`; the Python package is `stage1`, configuration uses `STAGE1_*` environment variables, and data lives in `~/.stage1`.

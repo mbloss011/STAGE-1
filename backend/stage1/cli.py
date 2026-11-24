@@ -1,5 +1,5 @@
 """STAGE-1 by SIOPS command line: ``stage1 web`` (server + orchestrator), ``stage1 doctor``, ``stage1 member``,
-``stage1 key``. ``stage1`` is kept as an alias of ``stage1``."""
+``stage1 key``."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def cmd_doctor(args: argparse.Namespace) -> None:
             ok = m in models.get(pid, {}).get("models", [])
             line(ok, f"model {role}", ref + ("" if ok else "  (not listed by the provider)"))
         mode = resolve_sandbox_mode(s.sandbox.mode)
-        line(mode != "none", "sandbox", mode)
+        line(mode in ("bwrap", "docker"), "sandbox", mode if mode in ("bwrap", "docker") else f"{mode}: agent shell commands are {'UNSANDBOXED' if mode == 'none' else 'refused'}")
         line(bool(shutil.which("git")), "git", shutil.which("git") or "missing")
         if boot.bus == "nats":
             try:

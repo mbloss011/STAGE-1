@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
@@ -25,8 +25,20 @@ from .comfy import Comfy
 from .config import BootConfig, resolve_sandbox_mode
 from .core import DEFAULT_TENANT, Stack
 from .models import (
-    AgentProfile, ApiKey, CanvasDoc, CanvasVersion, Goal, Hook, Idea, JournalEntry, McpServer, Member, Memory, Project,
-    Session, Task, now,
+    AgentProfile,
+    ApiKey,
+    CanvasDoc,
+    CanvasVersion,
+    Goal,
+    Hook,
+    Idea,
+    JournalEntry,
+    McpServer,
+    Member,
+    Project,
+    Session,
+    Task,
+    now,
 )
 from .observability import HTTP_REQUESTS, WS_CLIENTS
 from .team import default_team

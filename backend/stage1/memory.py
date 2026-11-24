@@ -32,7 +32,7 @@ def _cos(a: list[float], b: list[float]) -> float:
 
 
 class MemoryService:
-    def __init__(self, stack: "Stack"):
+    def __init__(self, stack: Stack):
         self.stack = stack
 
     async def _embed(self, tenant: str, texts: list[str]) -> list[list[float]] | None:

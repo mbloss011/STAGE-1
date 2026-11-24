@@ -17,6 +17,10 @@ from .config import SandboxSettings, resolve_sandbox_mode
 MAX_OUTPUT = 30_000
 
 
+class SandboxUnavailable(RuntimeError):
+    pass
+
+
 def _clip(s: str) -> str:
     if len(s) <= MAX_OUTPUT:
         return s
@@ -70,18 +74,25 @@ def build_argv(cfg: SandboxSettings, cwd: Path, command: str, extra_ro: list[Pat
             argv += ["--network", "none"]
         argv += [cfg.docker_image, "bash", "-lc", command]
         return argv, mode
+    if mode == "unavailable":
+        raise SandboxUnavailable(
+            "No sandbox available: install bubblewrap (`apt install bubblewrap`), set Settings → Sandbox to docker, "
+            "or choose mode 'none' explicitly to run commands without isolation.")
     return ["bash", "-lc", command], "none"
 
 
 async def run(cfg: SandboxSettings, cwd: Path, command: str, timeout: int | None = None,
               extra_ro: list[Path] | None = None, env: dict[str, str] | None = None) -> tuple[int, str]:
-    argv, _ = build_argv(cfg, cwd, command, extra_ro)
+    try:
+        argv, _ = build_argv(cfg, cwd, command, extra_ro)
+    except SandboxUnavailable as e:
+        return 126, str(e)
     proc = await asyncio.create_subprocess_exec(
         *argv, cwd=str(cwd), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         stdin=asyncio.subprocess.DEVNULL, env={**os.environ, **(env or {})}, start_new_session=True)
     try:
         out, _ = await asyncio.wait_for(proc.communicate(), timeout or cfg.timeout)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         try:
             os.killpg(proc.pid, 9)
         except ProcessLookupError:

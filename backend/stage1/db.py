@@ -15,11 +15,26 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from typing import Any, Iterable, TypeVar
+from collections.abc import Iterable
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 from sqlalchemy import (
-    JSON, Column, Float, Index, Integer, MetaData, String, Table, Text, and_, delete, func, insert, select, update,
+    JSON,
+    Column,
+    Float,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    and_,
+    delete,
+    func,
+    insert,
+    select,
+    update,
 )
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 

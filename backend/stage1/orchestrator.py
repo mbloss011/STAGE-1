@@ -48,7 +48,7 @@ WORKING = ("researching", "active", "testing", "evaluating", "troubleshooting")
 
 
 class Orchestrator:
-    def __init__(self, stack: "Stack"):
+    def __init__(self, stack: Stack):
         self.stack = stack
         self.running: dict[str, tuple[str, asyncio.Task]] = {}  # task id -> (tenant, asyncio task)
         self.task_sessions: dict[str, str] = {}  # session id -> task id
