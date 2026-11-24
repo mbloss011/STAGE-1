@@ -128,7 +128,13 @@ const q = (o: Record<string, string | number | boolean | undefined | null>) =>
 export type ApprovalRule = { tool: string; match: string; action: "allow" | "ask" | "deny"; note: string };
 export type Approval = { id: string; project: string; session: string; agent: string; tool: string; arguments: Record<string, unknown>; note: string; ts: number; timeout: number };
 
+export type TraceStep = { ts: number; session: string; agent: string; kind: "say" | "result"; text: string; tool?: string; tools?: { name: string; arguments: string }[] };
+export type Trace = { task: string; sessions: string[]; steps: TraceStep[]; usage: { prompt: number; completion: number; calls: number } | null };
+export type AuditEntry = { id: number; ts: number; data: { who: string; role: string; method: string; path: string; status: number; ip: string } };
+
 export const api = {
+  trace: (tid: string) => req<Trace>("GET", `/api/tasks/${tid}/trace`),
+  audit: () => req<AuditEntry[]>("GET", "/api/audit"),
   approvals: () => req<Approval[]>("GET", "/api/approvals"),
   decideApproval: (id: string, allow: boolean) => req<{ ok: boolean }>("POST", `/api/approvals/${id}`, { allow }),
   authCheck: () => req<{ required: boolean; ok: boolean; member?: Principal | null }>("GET", "/api/auth/check"),

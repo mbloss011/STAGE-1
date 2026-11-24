@@ -13,6 +13,7 @@ from ..models import (
     Goal,
     Idea,
     JournalEntry,
+    Session,
     Task,
     now,
 )
@@ -72,6 +73,28 @@ def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
         await stack.db.delete(tenant, "task", tid)
         await changed(tenant, t.project, "tasks")
         return {"ok": True}
+
+    @app.get("/api/tasks/{tid}/trace")
+    async def task_trace(request: Request, tid: str):
+        """Everything a task did: its sessions (builder, helpers), the tool calls in order, and what it cost."""
+        tenant = T(request)
+        t = await get_or_404(tenant, "task", tid, Task)
+        sessions = [s for s in await stack.db.list(tenant, "session", Session) if s.id == t.session or s.parent == t.session]
+        steps: list[dict] = []
+        for s in sessions:
+            for m in await stack.db.messages(tenant, s.id):
+                if m.get("role") == "assistant":
+                    steps.append({"ts": m.get("ts"), "session": s.id, "agent": m.get("agent"), "kind": "say",
+                                  "text": (m.get("content") or "")[:600],
+                                  "tools": [{"name": c["name"], "arguments": str(c.get("arguments", ""))[:300]} for c in m.get("tool_calls") or []]})
+                elif m.get("role") == "tool":
+                    steps.append({"ts": m.get("ts"), "session": s.id, "agent": m.get("agent"), "kind": "result",
+                                  "tool": m.get("name"), "text": (m.get("content") or "")[:500]})
+        steps.sort(key=lambda x: x.get("ts") or 0)
+        u = await stack.db.usage_summary(tenant, 0, t.project)
+        mine = next((r for r in u.get("by_task", []) if r["key"] == tid), None)
+        return {"task": tid, "sessions": [s.id for s in sessions], "steps": steps[-400:],
+                "usage": {"prompt": mine["prompt"], "completion": mine["completion"], "calls": mine["calls"]} if mine else None}
 
     @app.post("/api/tasks/{tid}/action")
     async def task_action(request: Request, tid: str, body: dict = Body(...)):

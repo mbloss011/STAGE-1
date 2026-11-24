@@ -57,3 +57,41 @@ async def test_team_export_import(stack, boot):
         got = await stack.db.get(T, "agent", "x1", __import__("stage1.models", fromlist=["AgentProfile"]).AgentProfile)
         assert got and got.builtin is False  # imported agents are never built-ins
         assert (await c.post("/api/team/import", json={"nope": 1})).status_code == 400
+
+
+async def test_audit_log_and_token_expiry(stack, boot):
+    import time
+
+    boot.auth_token = "adm"
+    app = create_app(boot, stack)
+    h = {"Authorization": "Bearer adm"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://x") as c:
+        r = await c.post("/api/members", json={"name": "Dana", "expires_days": 1}, headers=h)
+        assert r.status_code == 200, r.text
+        tok = r.json()["token"]
+        assert (await c.get("/api/me", headers={"Authorization": f"Bearer {tok}"})).status_code == 200
+        # expire it
+        from stage1.models import Member
+        m = (await stack.db.list(T, "member", Member))[0]
+        m.expires = time.time() - 5
+        await stack.db.put(T, "member", m)
+        assert (await c.get("/api/me", headers={"Authorization": f"Bearer {tok}"})).status_code == 401
+        log = (await c.get("/api/audit", headers=h)).json()
+        assert log and log[0]["data"]["path"] == "/api/members" and log[0]["data"]["who"] == "Admin"
+        assert not any(e["type"] == "audit" for e in (await c.get("/api/events", headers=h)).json())
+
+
+async def test_task_trace_lists_steps_and_cost(stack, boot, project):
+    from stage1.models import Task
+    from stage1.orchestrator import Orchestrator
+    orch = stack.orchestrator = Orchestrator(stack)
+    t = Task(project=project.id, title="trace me", verify="test -f a.txt")
+    await stack.db.put(T, "task", t, project=project.id)
+    stack.llm.script("Builder", [("write_file", {"path": "a.txt", "content": "x"})], "done")
+    stack.llm.script("Reviewer", '{"verdict": "pass", "feedback": ""}')
+    await orch.run_task(T, t.id, await orch._pick_executor(T, t), project)
+    app = create_app(boot, stack)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1") as c:
+        tr = (await c.get(f"/api/tasks/{t.id}/trace")).json()
+    assert any(s["kind"] == "say" and s["tools"] and s["tools"][0]["name"] == "write_file" for s in tr["steps"])
+    assert tr["usage"] and tr["usage"]["calls"] >= 2

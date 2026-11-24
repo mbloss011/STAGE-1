@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import os
 import secrets
+import time
 from pathlib import Path
 
 from fastapi import HTTPException
@@ -30,6 +31,9 @@ ROLE_RANK = {"viewer": 0, "member": 1, "admin": 2, "owner": 3}
 # writes to these need an admin; members run the work, admins configure the workspace
 ADMIN_PATHS = ("/api/settings", "/api/keys", "/api/members", "/api/agents", "/api/mcp", "/api/hooks", "/api/skills",
                "/api/projects", "/api/memory/reindex", "/api/team", "/api/audit")
+# security-relevant writes land in the audit log (GET /api/audit)
+AUDITED = ("/api/settings", "/api/keys", "/api/members", "/api/me/token", "/api/agents", "/api/team", "/api/mcp",
+           "/api/hooks", "/api/skills", "/api/projects", "/api/approvals", "/api/memory/reindex")
 LOCAL_OWNER = {"id": "local", "name": "You", "role": "owner", "color": "#22d3ee", "synthetic": True}
 
 
@@ -49,19 +53,24 @@ def public_member(m: Member) -> dict:
     return m.model_dump(exclude={"hash"})
 
 
-async def create_member(stack: Stack, tenant: str, name: str, role: str = "member", email: str = "") -> tuple[Member, str]:
+async def create_member(stack: Stack, tenant: str, name: str, role: str = "member", email: str = "",
+                        expires_days: float | None = None) -> tuple[Member, str]:
     raw = "s1m_" + secrets.token_urlsafe(32)
     n = len(await stack.db.list(tenant, "member", Member))
     m = Member(name=name[:60] or "Member", email=email[:120], role=role if role in ROLE_RANK else "member",  # type: ignore[arg-type]
-               color=MEMBER_COLORS[n % len(MEMBER_COLORS)], hash=hash_key(raw), prefix=raw[:10])
+               color=MEMBER_COLORS[n % len(MEMBER_COLORS)], hash=hash_key(raw), prefix=raw[:10], expires=expiry(expires_days))
     await stack.db.put(tenant, "member", m)
     await stack.db.kv_set(f"member:{m.hash}", {"tenant": tenant, "id": m.id})
     return m, raw
 
 
-async def create_api_key(stack: Stack, tenant: str, name: str) -> str:
+def expiry(days: float | int | None) -> float:
+    return time.time() + float(days) * 86400 if days and float(days) > 0 else 0.0
+
+
+async def create_api_key(stack: Stack, tenant: str, name: str, expires_days: float | None = None) -> str:
     raw = "ask_" + secrets.token_urlsafe(32)
-    k = ApiKey(name=name, tenant=tenant, hash=hash_key(raw), prefix=raw[:10])
+    k = ApiKey(name=name, tenant=tenant, hash=hash_key(raw), prefix=raw[:10], expires=expiry(expires_days))
     await stack.db.put(tenant, "apikey", k)
     await stack.db.kv_set(f"apikey:{k.hash}", {"tenant": tenant, "id": k.id})
     return raw

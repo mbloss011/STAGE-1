@@ -209,6 +209,7 @@ class Member(BaseModel):
     disabled: bool = False
     created: float = Field(default_factory=now)
     last_seen: float = 0.0
+    expires: float = 0.0  # unix time after which the token stops working; 0 = never
 
 
 class ApiKey(BaseModel):
@@ -218,3 +219,4 @@ class ApiKey(BaseModel):
     hash: str
     prefix: str
     created: float = Field(default_factory=now)
+    expires: float = 0.0  # 0 = never

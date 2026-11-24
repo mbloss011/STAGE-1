@@ -1,7 +1,7 @@
 import { ArrowRight, Copy, KeyRound, Plus, RefreshCw, Save, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { act, AgentAvatar, ago, Dot, Field, MemberAvatar, Tabs, toast, Toggle } from "../components/ui";
-import { api, type AgentRole, type ApiKey, type Flow, type Member, type MemberRole, type Provider, type Settings, type Status } from "../lib/api";
+import { api, type AuditEntry, type AgentRole, type ApiKey, type Flow, type Member, type MemberRole, type Provider, type Settings, type Status } from "../lib/api";
 import { useRefresh, useStore } from "../lib/store";
 
 export function SettingsView({ status, refreshStatus }: { status: Status | null; refreshStatus: () => void }) {
@@ -227,6 +227,20 @@ function SandboxTab({ s, onSave, status }: { s: Settings; onSave: (p: Record<str
   );
 }
 
+function AuditLog() {
+  const [rows, setRows] = useState<AuditEntry[]>([]);
+  useEffect(() => { api.audit().then(setRows).catch(() => undefined); }, []);
+  return (
+    <div className="card p-4">
+      <div className="label mb-2">Audit log</div>
+      {rows.length === 0 && <p className="text-[13px] text-faint">No changes recorded yet.</p>}
+      <div className="max-h-72 divide-y divide-line overflow-y-auto font-mono text-[11.5px]">
+        {rows.map((r) => <div key={r.id} className="flex gap-3 py-1.5"><span className="w-36 shrink-0 text-faint">{new Date(r.ts * 1000).toLocaleString()}</span><span className="w-28 shrink-0 truncate">{r.data.who}</span><span className="w-12 shrink-0 text-muted">{r.data.method}</span><span className="truncate">{r.data.path}</span></div>)}
+      </div>
+    </div>
+  );
+}
+
 function AccessTab() {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [fresh, setFresh] = useState("");
@@ -245,6 +259,7 @@ function AccessTab() {
           <button className="btn-ghost px-1.5 hover:text-bad" onClick={async () => { if (confirm("Revoke this key?") && await act(() => api.deleteKey(k.id))) void load(); }}><Trash2 size={14} /></button>
         </div>
       ))}
+      <AuditLog />
     </div>
   );
 }
@@ -254,7 +269,7 @@ function SystemTab({ status }: { status: Status | null }) {
   const rows: [string, string, boolean?][] = [
     ["Version", status.version], ["Workspace", status.tenant], ["Uptime", `${Math.round(status.uptime / 60)} min`],
     ["Database", status.database], ["Event bus", `${status.bus.kind}${status.bus.healthy ? "" : " (unhealthy)"}`, status.bus.healthy],
-    ["Sandbox", status.sandbox, status.sandbox !== "none"], ["Orchestrator", status.orchestrator.state, status.orchestrator.state === "running"],
+    ["Sandbox", status.sandbox, !["none", "unavailable"].includes(status.sandbox)], ["Orchestrator", status.orchestrator.state, status.orchestrator.state === "running"],
     ["MCP SDK", status.mcp_available ? "installed" : "not installed", status.mcp_available],
     ...Object.entries(status.providers).map(([k, v]) => [`Provider ${k}`, v.ok ? `${v.count} models` : v.error ?? "unreachable", v.ok] as [string, string, boolean]),
   ];

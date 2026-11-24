@@ -107,13 +107,18 @@ def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
     async def usage_(request: Request, project: str | None = None, days: int = 30):
         return await stack.db.usage_summary(T(request), time.time() - days * 86400, project)
 
+    @app.get("/api/audit")
+    async def audit(request: Request, limit: int = 200, before: int | None = None):
+        """Who changed what: settings, members, keys, agents, extensions, approvals (admins only)."""
+        return await stack.db.events(T(request), None, min(limit, 500), before, type_="audit")
+
     @app.get("/api/keys")
     async def keys(request: Request):
         return [k.model_dump(exclude={"hash"}) for k in await stack.db.list(T(request), "apikey", ApiKey)]
 
     @app.post("/api/keys")
     async def new_key(request: Request, body: dict = Body(...)):
-        raw = await create_api_key(stack, T(request), str(body.get("name", "key"))[:60])
+        raw = await create_api_key(stack, T(request), str(body.get("name", "key"))[:60], body.get("expires_days"))
         return {"key": raw, "note": "store it now: it is not shown again"}
 
     @app.delete("/api/keys/{kid}")

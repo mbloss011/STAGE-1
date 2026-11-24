@@ -13,10 +13,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from . import __version__
-from .auth import LOCAL_OWNER, LOOPBACK_HOSTS, STATIC, can, create_api_key, create_member, hash_key, public_member  # noqa: F401
+from .auth import AUDITED, LOCAL_OWNER, LOOPBACK_HOSTS, STATIC, can, create_api_key, create_member, hash_key, public_member  # noqa: F401
 from .config import BootConfig
 from .core import DEFAULT_TENANT, Stack
 from .models import (
+    ApiKey,
     Member,
     Project,
 )
@@ -50,7 +51,7 @@ def create_app(boot: BootConfig | None = None, stack: Stack | None = None) -> Fa
         hit = await stack.db.kv_get(f"member:{h}")
         if hit:
             m = await stack.db.get(hit["tenant"], "member", hit["id"], Member)
-            if not m or m.disabled or m.hash != h:
+            if not m or m.disabled or m.hash != h or (m.expires and m.expires < time.time()):
                 return None
             if time.time() - seen.get(m.id, 0) > 60:  # last_seen, at most once a minute
                 seen[m.id] = m.last_seen = time.time()
@@ -58,6 +59,9 @@ def create_app(boot: BootConfig | None = None, stack: Stack | None = None) -> Fa
             return hit["tenant"], {"id": m.id, "name": m.name, "role": m.role, "color": m.color}
         hit = await stack.db.kv_get(f"apikey:{h}")
         if hit:
+            k = await stack.db.get(hit["tenant"], "apikey", hit["id"], ApiKey)
+            if k and k.expires and k.expires < time.time():
+                return None
             return hit["tenant"], {"id": f"key:{hit['id']}", "name": "API key", "role": "admin", "color": "#94a3b8",
                                    "synthetic": True}
         return None
@@ -95,6 +99,13 @@ def create_app(boot: BootConfig | None = None, stack: Stack | None = None) -> Fa
                 if not can(principal[1]["role"], request.method, path, viewer_chat):
                     return JSONResponse({"detail": f"your role ({principal[1]['role']}) cannot do this"}, 403)
         response = await call_next(request)
+        if (request.method not in ("GET", "HEAD", "OPTIONS") and path.startswith(AUDITED) and response.status_code < 400
+                and getattr(request.state, "tenant", None)):
+            m = getattr(request.state, "member", {})
+            await stack.db.add_event(request.state.tenant, None, "audit", m.get("id"),
+                                     {"who": m.get("name", "?"), "role": m.get("role", ""), "method": request.method,
+                                      "path": path, "status": response.status_code,
+                                      "ip": request.client.host if request.client else ""})
         if path.startswith("/api/"):
             route = request.scope.get("route")
             HTTP_REQUESTS.labels(request.method, getattr(route, "path", "other"), str(response.status_code)).inc()

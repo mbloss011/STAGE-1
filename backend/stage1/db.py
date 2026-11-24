@@ -208,8 +208,10 @@ class Database:
                 tenant=tenant, project=project, type=type_, agent=agent, data=data, ts=ts))
         return {"id": int(res.inserted_primary_key[0]), "project": project, "type": type_, "agent": agent, "data": data, "ts": ts}
 
-    async def events(self, tenant: str, project: str | None, limit: int = 200, before: int | None = None) -> list[dict]:
+    async def events(self, tenant: str, project: str | None, limit: int = 200, before: int | None = None,
+                     type_: str | None = None) -> list[dict]:
         q = select(events).where(events.c.tenant == tenant)
+        q = q.where(events.c.type == type_) if type_ else q.where(events.c.type != "audit")  # audit rows have their own endpoint
         if project:
             q = q.where(events.c.project == project)
         if before:

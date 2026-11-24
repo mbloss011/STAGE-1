@@ -89,7 +89,7 @@ def cmd_key(args: argparse.Namespace) -> None:
         stack = Stack(boot)
         await stack.db.init()
         await stack.ensure_tenant(args.tenant)
-        print(await create_api_key(stack, args.tenant, args.name))
+        print(await create_api_key(stack, args.tenant, args.name, args.expires_days))
         await stack.llm.close()
         await stack.db.close()
 
@@ -111,7 +111,7 @@ def cmd_member(args: argparse.Namespace) -> None:
             for m in await stack.db.list(args.workspace, "member", Member):
                 print(f"  {m.id}  {m.role:<7} {m.name}{'  (disabled)' if m.disabled else ''}")
         else:
-            m, raw = await create_member(stack, args.workspace, args.name, args.role, args.email)
+            m, raw = await create_member(stack, args.workspace, args.name, args.role, args.email, args.expires_days)
             print(f"  {m.name} ({m.role}) added to workspace {args.workspace!r}. Their token (shown once):\n  {raw}")
         await stack.llm.close()
         await stack.db.close()
@@ -196,9 +196,11 @@ def main() -> None:
     m.add_argument("--role", default="member", choices=["owner", "admin", "member", "viewer"])
     m.add_argument("--email", default="")
     m.add_argument("--list", action="store_true")
+    m.add_argument("--expires-days", type=float, help="token stops working after this many days")
     k = sub.add_parser("key", help="create a service API key for a workspace (acts as an admin)")
     k.add_argument("--tenant", "--workspace", dest="tenant", default="default")
     k.add_argument("--name", default="cli")
+    k.add_argument("--expires-days", type=float, help="key stops working after this many days")
     b = sub.add_parser("backup", help="write a .tar.gz of the database and skills (safe while running)")
     b.add_argument("--out")
     b.add_argument("--workspaces", action="store_true", help="include the default workspace folders (can be large)")

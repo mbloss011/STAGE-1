@@ -53,7 +53,8 @@ def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
         role = str(body.get("role", "member"))
         if role == "owner" and M(request)["role"] != "owner":
             raise HTTPException(403, "only an owner can add owners")
-        m, raw = await create_member(stack, tenant, str(body.get("name", "")).strip(), role, str(body.get("email", "")))
+        m, raw = await create_member(stack, tenant, str(body.get("name", "")).strip(), role, str(body.get("email", "")),
+                                    body.get("expires_days"))
         await stack.emit(tenant, None, "member.added", {"member": m.id, "name": m.name, "role": m.role,
                                                         "by": M(request)["name"]}, agent="user", persist=True)
         await changed(tenant, None, "members")

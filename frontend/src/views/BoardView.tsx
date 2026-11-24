@@ -1,8 +1,8 @@
 import clsx from "clsx";
 import { CheckCircle2, CircleSlash, ExternalLink, FlaskConical, GitBranch, KanbanSquare, Play, Plus, RotateCcw, Search, Send, Square, Target, Terminal, Trash2, XCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { act, AgentAvatar, ago, Drawer, Empty, Field, Markdown, MemberAvatar, Modal, TaskBadge } from "../components/ui";
-import { api, type Goal, type Task, type TaskStatus } from "../lib/api";
+import { api, type Goal, type Task, type TaskStatus, type Trace } from "../lib/api";
 import { go } from "../lib/nav";
 import { useRefresh, useStore } from "../lib/store";
 
@@ -155,6 +155,7 @@ function TaskDetail({ task: t, all, goal, onClose, onOpenSession }: { task: Task
         {t.verify && <div><div className="label">Verify</div><code className="block rounded-lg border border-line bg-bg px-3 py-2 font-mono text-[12px]">{t.verify}</code></div>}
         {t.notes.length > 0 && <div><div className="label">Notes</div><ul className="list-disc space-y-1 pl-5 text-[13px] text-muted">{t.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>}
         {t.result && <div><div className="label">Result</div><Markdown>{t.result}</Markdown></div>}
+        <TracePanel taskId={t.id} stamp={t.updated} />
         <div>
           <div className="label">Attempts</div>
           {t.attempts.length === 0 && <p className="text-[13px] text-faint">Not started yet.</p>}
@@ -180,5 +181,29 @@ function TaskDetail({ task: t, all, goal, onClose, onOpenSession }: { task: Task
         </div>
       </div>
     </Drawer>
+  );
+}
+
+function TracePanel({ taskId, stamp }: { taskId: string; stamp: number }) {
+  const [tr, setTr] = useState<Trace | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (open) api.trace(taskId).then(setTr).catch(() => undefined); }, [open, taskId, stamp]);
+  const tok = tr?.usage ? tr.usage.prompt + tr.usage.completion : 0;
+  return (
+    <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="label cursor-pointer">Trace{tr?.usage ? ` · ${tok.toLocaleString()} tokens · ${tr.usage.calls} model calls` : ""}</summary>
+      {open && !tr && <p className="mt-1 text-[12.5px] text-faint">Loading…</p>}
+      {tr && tr.steps.length === 0 && <p className="mt-1 text-[12.5px] text-faint">Nothing recorded yet.</p>}
+      <ol className="mt-1 max-h-96 space-y-1 overflow-y-auto rounded-lg border border-line bg-raised/40 p-2 font-mono text-[11.5px]">
+        {tr?.steps.map((s, i) => (
+          <li key={i} className={s.kind === "result" ? "pl-4 text-faint" : ""}>
+            {s.kind === "say" ? <>
+              <span className="text-muted">{s.agent}</span> {s.text && <span>{s.text}</span>}
+              {s.tools?.map((c, j) => <div key={j} className="pl-4 text-accent">{c.name}({c.arguments})</div>)}
+            </> : <><span>↳ {s.tool}: </span>{s.text.slice(0, 200)}</>}
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }
