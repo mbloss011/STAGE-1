@@ -29,7 +29,7 @@ MEMBER_COLORS = ["#38bdf8", "#f97316", "#a3e635", "#e879f9", "#facc15", "#2dd4bf
 ROLE_RANK = {"viewer": 0, "member": 1, "admin": 2, "owner": 3}
 # writes to these need an admin; members run the work, admins configure the workspace
 ADMIN_PATHS = ("/api/settings", "/api/keys", "/api/members", "/api/agents", "/api/mcp", "/api/hooks", "/api/skills",
-               "/api/projects", "/api/memory/reindex")
+               "/api/projects", "/api/memory/reindex", "/api/team", "/api/audit")
 LOCAL_OWNER = {"id": "local", "name": "You", "role": "owner", "color": "#22d3ee", "synthetic": True}
 
 

@@ -98,3 +98,26 @@ async def test_newer_schema_is_refused(tmp_path: Path):
     with pytest.raises(migrations.SchemaTooNew):
         await db.init()
     await db.close()
+
+
+async def test_escalation_swaps_model_after_failures(stack, project):
+    await stack.patch_settings(T, {"models": {"escalate": "fake:strong"}, "orchestrator": {"escalate_after": 1, "max_attempts": 3, "troubleshoot_rounds": 0}})
+    seen: list[str] = []
+    orig = stack.llm.stream
+
+    async def spy(settings, ref, messages, *a, **k):
+        if messages[0]["content"].startswith("You are Builder"):
+            seen.append(ref)
+        async for d in orig(settings, ref, messages, *a, **k):
+            yield d
+
+    stack.llm.stream = spy
+    t = Task(project=project.id, title="hard", verify="false")
+    await stack.db.put(T, "task", t, project=project.id)
+    orch = Orchestrator(stack)
+    for _ in range(3):
+        cur = await stack.db.get(T, "task", t.id, Task)
+        if cur.status != "pending":
+            break
+        await orch.run_task(T, t.id, await orch._pick_executor(T, cur), project)
+    assert seen[0] != "fake:strong" and "fake:strong" in seen[1:]

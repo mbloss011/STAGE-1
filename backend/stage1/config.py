@@ -88,6 +88,7 @@ class ModelRoles(BaseModel):
     vision: str = ""  # model for view_image; empty = the big model
     ocr: str = ""  # model for OCR when the engine is "model"; empty = the vision model
     context_window: int = 32768
+    escalate: str = ""  # stronger model a task moves to after `orchestrator.escalate_after` failed attempts; empty = never
 
 
 class OrchestratorSettings(BaseModel):
@@ -101,6 +102,7 @@ class OrchestratorSettings(BaseModel):
     idea_interval_hours: float = 6.0
     tick_seconds: float = 2.0
     verify_timeout: int = 300
+    escalate_after: int = 2  # failed attempts before the builder is swapped for models.escalate (if set)
     git_isolation: bool = True  # each task works on its own git branch + worktree (git projects only) and is merged on pass
 
 

@@ -58,8 +58,8 @@ export type Hook = { id: string; event: string; matcher: string; command: string
 export type Provider = { id: string; name: string; kind: "openai" | "anthropic"; base_url: string; api_key: string | null; enabled: boolean; has_key?: boolean };
 export type Settings = {
   providers: Provider[];
-  models: { big: string; small: string; embed: string; vision: string; ocr: string; context_window: number };
-  orchestrator: { enabled: boolean; max_parallel_tasks: number; max_attempts: number; troubleshoot_after: number; troubleshoot_rounds: number; goal_daily_tasks: number; auto_approve_ideas: boolean; idea_interval_hours: number; tick_seconds: number; verify_timeout: number; git_isolation: boolean };
+  models: { big: string; small: string; embed: string; vision: string; ocr: string; escalate: string; context_window: number };
+  orchestrator: { enabled: boolean; max_parallel_tasks: number; max_attempts: number; troubleshoot_after: number; troubleshoot_rounds: number; goal_daily_tasks: number; auto_approve_ideas: boolean; idea_interval_hours: number; tick_seconds: number; verify_timeout: number; escalate_after: number; git_isolation: boolean };
   approvals: { enabled: boolean; timeout: number; rules: ApprovalRule[] };
   limits: { daily_tokens: number; task_tokens: number; task_minutes: number };
   sandbox: { mode: string; network: boolean; ro_binds: string[]; docker_image: string; timeout: number };

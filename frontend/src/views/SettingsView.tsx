@@ -39,7 +39,7 @@ export function SettingsView({ status, refreshStatus }: { status: Status | null;
 
 function ModelsTab({ s, all, onSave, onScan }: { s: Settings; all: string[]; onSave: (p: Record<string, unknown>) => void; onScan: () => void }) {
   const [m, setM] = useState(s.models);
-  const pick = (k: "big" | "small" | "embed" | "vision" | "ocr", label: string, hint: string) => (
+  const pick = (k: "big" | "small" | "embed" | "vision" | "ocr" | "escalate", label: string, hint: string) => (
     <Field label={label} hint={hint}>
       <input className="input font-mono text-[12.5px]" list="all-models" value={m[k]} onChange={(e) => setM({ ...m, [k]: e.target.value })} />
       {m[k] && !all.includes(m[k]) && all.length > 0 && <span className="mt-1 block text-[12px] text-warn">Not listed by any enabled provider.</span>}
@@ -55,6 +55,7 @@ function ModelsTab({ s, all, onSave, onScan }: { s: Settings; all: string[]; onS
       {pick("embed", "Embedding model", "Semantic memory. Falls back to keyword search when unavailable.")}
       {pick("vision", "Vision model", "Used by view_image to look at images, screenshots and PDF pages. Empty = the big model (it must accept images).")}
       {pick("ocr", "OCR model", "Used when the OCR engine is \"model\", e.g. a document model such as granite-docling. Empty = the vision model.")}
+      {pick("escalate", "Escalation model", "A stronger model that takes over a task after it fails a few times (Orchestrator → Escalate after). Empty = never switch.")}
       <Field label="Context window (tokens)" hint="Compaction starts at 70% of this."><input className="input w-48" type="number" value={m.context_window} onChange={(e) => setM({ ...m, context_window: Number(e.target.value) })} /></Field>
       <div className="flex justify-end"><button className="btn-primary" onClick={() => onSave({ models: m })}><Save size={14} /> Apply</button></div>
     </div>
@@ -111,6 +112,7 @@ function OrchestratorTab({ s, onSave }: { s: Settings; onSave: (p: Record<string
         <Num label="Goal task budget / day" hint="Caps model spend per goal." value={o.goal_daily_tasks} onChange={(n) => setO({ ...o, goal_daily_tasks: n })} />
         <Num label="Ideas every (hours)" hint="0 disables the heartbeat." step={0.5} value={o.idea_interval_hours} onChange={(n) => setO({ ...o, idea_interval_hours: n })} />
         <Num label="Verify timeout (s)" value={o.verify_timeout} onChange={(n) => setO({ ...o, verify_timeout: n })} />
+        <Num label="Escalate after (failed attempts)" hint="0 = never. Needs an escalation model in Models." value={o.escalate_after} onChange={(n) => setO({ ...o, escalate_after: n })} />
         <label className="col-span-2 flex items-center gap-2 text-[13px]"><Toggle on={o.git_isolation} onChange={(v) => setO({ ...o, git_isolation: v })} /> Git isolation: each task works on its own branch and worktree, merged on pass (git projects only)</label>
       </div>
       <label className="flex items-center gap-2 text-[13px]"><Toggle on={o.auto_approve_ideas} onChange={(v) => setO({ ...o, auto_approve_ideas: v })} /> Auto-queue task-sized ideas (no approval)</label>

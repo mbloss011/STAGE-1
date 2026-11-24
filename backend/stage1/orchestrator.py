@@ -343,6 +343,10 @@ class Orchestrator:
                 t = await self.stack.db.get(tenant, "task", tid, Task) or t
                 t.findings = findings[:12000]
                 await self.stack.db.put(tenant, "task", t, project=t.project)
+        esc = settings.models.escalate.strip()
+        if esc and cfg.escalate_after and len(t.attempts) >= cfg.escalate_after and agent.model != esc:
+            agent = agent.model_copy(update={"model": esc})  # cheap model first, strong model once it is struggling
+            t.notes.append(f"Escalated to {esc} after {len(t.attempts)} failed attempts.")
         attempt = Attempt(n=len(t.attempts) + 1, agent=agent.id)
         t.attempts.append(attempt)
         await self._set(tenant, t, "active", agent="orchestrator", to_agent=agent.id, attempt=attempt.n,

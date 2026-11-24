@@ -21,6 +21,33 @@ def register(app: FastAPI, stack: Stack, boot: BootConfig, h) -> None:
     async def agents(request: Request):
         return await stack.agents(T(request))
 
+    @app.get("/api/team/export")
+    async def export_team(request: Request):
+        """The agent team as a shareable bundle (no secrets; built-ins are included so their tweaks travel too)."""
+        agents = await stack.agents(T(request))
+        return {"stage1_team": 1, "agents": [a.model_dump() for a in agents],
+                "flow": (await stack.settings(T(request))).flow.model_dump()}
+
+    @app.post("/api/team/import")
+    async def import_team(request: Request, body: dict = Body(...)):
+        tenant = T(request)
+        if body.get("stage1_team") != 1 or not isinstance(body.get("agents"), list):
+            raise HTTPException(400, "not a STAGE-1 team bundle")
+        added, updated = [], []
+        for raw in body["agents"]:
+            a = AgentProfile.model_validate(raw)
+            old = await stack.db.get(tenant, "agent", a.id, AgentProfile)
+            if old and old.builtin:
+                a.role, a.builtin = old.role, True  # built-in roles are wired into the orchestrator
+            elif a.builtin and not old:
+                a.builtin = False
+            await stack.db.put(tenant, "agent", a)
+            (updated if old else added).append(a.name)
+        if isinstance(body.get("flow"), dict) and body.get("apply_flow"):
+            await stack.patch_settings(tenant, {"flow": body["flow"]})
+        await changed(tenant, None, "agents")
+        return {"added": added, "updated": updated}
+
     @app.post("/api/agents")
     async def create_agent(request: Request, body: dict = Body(...)):
         tenant = T(request)
